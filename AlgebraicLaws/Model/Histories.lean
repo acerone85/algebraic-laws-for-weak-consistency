@@ -91,9 +91,10 @@ structure History where
   /-- The session structure on precisely the participating transactions. -/
   sessionOrder : SessionOrder (Session := Session) transactions
 
+  transactionBehaviour: ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)
 namespace History
 
-variable (h : History (Tx := Tx) (Session := Session))
+variable (h : History (Var := Var) (Val := Val) (Tx := Tx) (Session := Session))
 
 /-- Transactions in the same session are equal or ordered in one direction. -/
 theorem same_session_comparable (s t : h.transactions)
@@ -108,8 +109,10 @@ theorem same_session_comparable (s t : h.transactions)
 
 /-- Every finite transaction set admits a history with an empty session order,
 using transaction identities as session identifiers. -/
-theorem exists_history_with_empty_session_order (transactions : Finset Tx) :
-    ∃ h : History (Session := Tx),
+theorem exists_history_with_empty_session_order
+  (transactions : Finset Tx)
+  (transactionBehaviour : ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)) :
+    ∃ h : History (Session := Tx) (Var := Var) (Val := Val),
       h.transactions = transactions ∧ h.sessionOrder.IsEmpty := by
   let sessionOrder : SessionOrder transactions := {
     sessionOf := fun t : ↑transactions => t.val
@@ -134,6 +137,7 @@ theorem exists_history_with_empty_session_order (transactions : Finset Tx) :
   let h : History (Session := Tx) := {
     transactions := transactions
     sessionOrder := sessionOrder
+    transactionBehaviour := transactionBehaviour
   }
   exists h
 
