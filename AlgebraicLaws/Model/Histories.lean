@@ -43,8 +43,6 @@ structure TransactionBehaviour where
   /-- The value written to each variable, when a write occurs. -/
   write : Var → Option Val
 
-variable (behaviour : Tx → TransactionBehaviour (Var := Var) (Val := Val))
-
 /-- A session order on the participating transactions.
 
 `sessionOf` partitions the transactions by session identifier. The relation `so`
@@ -83,29 +81,32 @@ def IsEmpty : Prop :=
 
 end SessionOrder
 
-/-- A finite set of transaction identities equipped with a session order.
-Transaction behaviour is supplied separately by a function on identities. -/
+/-- A finite set of transaction identities equipped with their observable behaviour
+and a session order. -/
 structure History where
   /-- The finite set of participating transaction identities. -/
   transactions : Finset Tx
   /-- The session structure on precisely the participating transactions. -/
   sessionOrder : SessionOrder (Session := Session) transactions
 
-  transactionBehaviour: ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)
+  /-- The observable behaviour of each participating transaction. -/
+  transactionBehaviour : ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)
 
+/-- An observable read or write of a value at a variable. -/
 inductive Operation where
   | write : Var → Val → Operation
   | read : Var → Val → Operation
+
 namespace History
 
 variable (h : History (Var := Var) (Val := Val) (Tx := Tx) (Session := Session))
 
+/-- Transaction `t` performs the given observable operation. -/
 @[expose]
-def Performs (t : h.transactions) (operation : Operation) :=
+def Performs (t : h.transactions) (operation : Operation (Var := Var) (Val := Val)) : Prop :=
   match operation with
   | .read x v => (h.transactionBehaviour t).read x = some v
   | .write x v => (h.transactionBehaviour t).write x = some v
-
 
 /-- Transactions in the same session are equal or ordered in one direction. -/
 theorem same_session_comparable (s t : h.transactions)
@@ -129,16 +130,16 @@ theorem exists_history_with_empty_session_order
     sessionOf := fun t : ↑transactions => t.val
     so := fun _ _ => False
     same_session := by
-      intros s t h
+      intro s t h
       contradiction
     strict_order := {
       toIrrefl := by
         constructor
-        intros _ hFalse
+        intro _ hFalse
         exact hFalse
       toIsTrans := by
         constructor
-        intros _ _ _ hf1 _
+        intro _ _ _ hf1 _
         exact hf1
     }
     comparable_in_session := by
@@ -155,6 +156,5 @@ theorem exists_history_with_empty_session_order
 end History
 
 scoped notation:50 t "∋[" h "] " op:51 => History.Performs h t op
-
 
 end AlgebraicLaws
