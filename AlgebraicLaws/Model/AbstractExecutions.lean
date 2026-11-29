@@ -33,13 +33,13 @@ variable (h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val))
 contained in arbitration. -/
 structure AbstractExecution where
   /-- Transactions whose updates are visible to each transaction. -/
-  vis : Rel ↑h.transactions ↑h.transactions
+  vis : Rel h.transactions h.transactions
   /-- The strict total order used to arbitrate updates. -/
-  ar : Rel ↑h.transactions ↑h.transactions
+  ar : Rel h.transactions h.transactions
   /-- Every visibility edge respects arbitration. -/
   vis_in_ar : vis ≤ ar
   /-- Arbitration is a strict total order. -/
-  ar_total_order : IsStrictTotalOrder ↑h.transactions ar
+  ar_total_order : IsStrictTotalOrder h.transactions ar
 
 attribute [instance] AbstractExecution.ar_total_order
 
@@ -49,7 +49,7 @@ variable (ae : AbstractExecution h)
 
 /-- An execution is causal when visibility is transitive. -/
 @[expose]
-def IsCausal : Prop := IsTrans ↑h.transactions ae.vis
+def IsCausal : Prop := IsTrans h.transactions ae.vis
 
 /-- Visibility is irreflexive because it is contained in arbitration. -/
 theorem vis_is_irreflexive : Std.Irrefl ae.vis := by
@@ -134,21 +134,21 @@ theorem isLastPredecessorWith_iff_eq_some
     next hEmpty => contradiction
 
 def IsVisibleWriter (reader writer : h.transactions) (x : Var) : Prop :=
-  ae.vis writer reader ∧ ((h.transactionBehaviour writer).write x).isSome
+  ae.vis writer reader ∧ ∃ v : Val, writer ∋[h] .write x v
 
 def LastVisibleWriterMatchesRead (reader : h.transactions) (x : Var) (v : Val) : Prop :=
-  (h.transactionBehaviour reader).read x = some v →
+  reader ∋[h] .read x v  →
     ∀ maxWriter: h.transactions,
     IsLastPredecessorWith h ae
       (target := reader)
       (maxPredecessor := maxWriter)
       (fun writer: h.transactions =>
         IsVisibleWriter h ae (reader := reader) (writer := writer) x) →
-    (h.transactionBehaviour maxWriter).write x = some v
+    maxWriter ∋[h] .write x v
 
 def LastWriterWins (reader : h.transactions) (x : Var) : Prop :=
   ∀ v: Val,
-    ((h.transactionBehaviour reader).read x) = some v →
+    reader ∋[h] .read x v →
       (∃ maxWriter: h.transactions, IsVisibleWriter h ae
         (reader := reader)
         (writer := maxWriter)

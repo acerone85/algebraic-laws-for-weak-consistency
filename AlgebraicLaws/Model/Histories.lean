@@ -92,9 +92,20 @@ structure History where
   sessionOrder : SessionOrder (Session := Session) transactions
 
   transactionBehaviour: ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)
+
+inductive Operation where
+  | write : Var → Val → Operation
+  | read : Var → Val → Operation
 namespace History
 
 variable (h : History (Var := Var) (Val := Val) (Tx := Tx) (Session := Session))
+
+@[expose]
+def Performs (t : h.transactions) (operation : Operation) :=
+  match operation with
+  | .read x v => (h.transactionBehaviour t).read x = some v
+  | .write x v => (h.transactionBehaviour t).write x = some v
+
 
 /-- Transactions in the same session are equal or ordered in one direction. -/
 theorem same_session_comparable (s t : h.transactions)
@@ -142,5 +153,8 @@ theorem exists_history_with_empty_session_order
   exists h
 
 end History
+
+scoped notation:50 t "∋[" h "] " op:51 => History.Performs h t op
+
 
 end AlgebraicLaws

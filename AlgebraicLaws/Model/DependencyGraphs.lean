@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 0xCode ltd. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Andrea Cerone
+-/
+module
+
+public import AlgebraicLaws.Model.Histories
+public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Logic.Relation
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Order.RelClasses
+
+set_option linter.style.header false
+
+/-!
+# Dependency graphs
+
+Write-read dependencies identify the source of each read. Write-write dependencies
+strictly order the writers of each variable. Read-write anti-dependencies are derived
+from these relations by connecting a reader to writers that supersede its source.
+-/
+
+public section
+
+namespace AlgebraicLaws
+
+universe u v s
+variable {Tx : Type u} {Var : Type u} {Val : Type v} {Session : Type s}
+
+variable (h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val))
+
+/-- Dependencies over a history, with a unique matching source for every read and
+a strict total write order for each variable. -/
+structure DependencyGraph where
+  /-- Relates a source writer to a transaction that reads its value. -/
+  wr : Var → Rel h.transactions h.transactions
+  /-- Orders the transactions writing each variable from earlier to later. -/
+  ww : Var → Rel h.transactions h.transactions
+
+  /-- A read source is distinct from its reader and writes the value read. -/
+  wr_well_formed :
+    ∀ (reader writer : h.transactions) (x : Var), wr x writer reader →
+      reader ≠ writer ∧ ∃ v : Val, reader ∋[h] .read x v ∧ writer ∋[h] .write x v
+
+  /-- Every recorded read has a source writer. -/
+  read_has_source :
+    ∀ (reader : h.transactions) (x : Var) (v : Val),
+      reader ∋[h] .read x v → ∃ writer : h.transactions, wr x writer reader
+
+  /-- Each reader has at most one source for a given variable. -/
+  wr_single_writer_per_read :
+    ∀ (reader writer writer' : h.transactions) (x : Var),
+      wr x writer reader → wr x writer' reader →
+      writer = writer'
+
+  /-- Write-write dependencies form a strict total order on the writers of each variable. -/
+  ww_strict_order :
+    ∀ x : Var, IsStrictTotalOrder
+      {writer : h.transactions | ∃ v : Val, writer ∋[h] .write x v}
+      (fun s t => ww x s t)
+
+  /-- The left endpoint of a write-write dependency writes the variable. -/
+  ww_writes_lhs :
+    ∀ (lhs rhs : h.transactions) (x : Var),
+      ww x lhs rhs → ∃ v : Val, lhs ∋[h] .write x v
+
+  /-- The right endpoint of a write-write dependency writes the variable. -/
+  ww_writes_rhs :
+    ∀ (lhs rhs : h.transactions) (x : Var),
+      ww x lhs rhs → ∃ v : Val, rhs ∋[h] .write x v
+
+namespace DependencyGraph
+
+variable {h}
+variable (g : DependencyGraph (h := h))
+
+/-- A reader is anti-dependent on a distinct writer when that writer comes after
+its read source in the write order for the variable. -/
+@[expose]
+def rw (x : Var) : Rel h.transactions h.transactions :=
+  fun reader writer : h.transactions =>
+    reader ≠ writer ∧
+    ∃ readsFromWriter : h.transactions, g.wr x readsFromWriter reader ∧
+      g.ww x readsFromWriter writer
+
+theorem wr_is_irreflexive (x : Var) : Std.Irrefl (g.wr x) := by
+  constructor
+  intro t hWr
+  obtain ⟨hNotEqual, _⟩ := g.wr_well_formed t t x hWr
+  exact hNotEqual rfl
+
+theorem ww_is_irreflexive (x : Var) : Std.Irrefl (g.ww x) := by
+  constructor
+  intro t hWW
+  have hTWrites : ∃ v, t ∋[h] .write x v :=
+    g.ww_writes_lhs t t x hWW
+  obtain ⟨v, hTWritesV⟩ := hTWrites
+  have hIrrefl := (g.ww_strict_order x).toIrrefl.irrefl
+  let t' : {writer | ∃v, writer ∋[h] .write x v } := by
+    exists t
+    exists v
+  exact (hIrrefl t') hWW
+
+theorem ww_is_transitive (x : Var) : IsTrans h.transactions (g.ww x) := by
+  constructor
+  intro s t u hWWST hWWTU
+  have hWritesS : ∃ v : Val, s ∋[h] .write x v := g.ww_writes_lhs s _ x hWWST
+  have hWritesT : ∃ v : Val, t ∋[h] .write x v := g.ww_writes_rhs _ t x hWWST
+  have hWritesU : ∃ v : Val, u ∋[h] .write x v := g.ww_writes_rhs _ u x hWWTU
+  have hTrans := (g.ww_strict_order x).toIsTrans.trans
+  let s' : {writer | ∃ v, writer ∋[h] .write x v} := by
+    exists s
+  let t' : {writer | ∃ v, writer ∋[h] .write x v} := by
+    exists t
+  let u' : {writer | ∃ v, writer ∋[h] .write x v} := by
+    exists u
+  exact hTrans s' t' u' hWWST hWWTU
+
+theorem rw_is_irreflexive (x : Var) : Std.Irrefl (g.rw x) := by
+  unfold rw
+  constructor
+  intro t ⟨hNeT, _⟩
+  exact hNeT rfl
+
+theorem rw_connects_reader_to_wirter (x : Var) (reader writer : h.transactions) :
+  g.rw x reader writer →
+    (∃ v : Val, reader ∋[h] .read x v) ∧
+    (∃ v : Val, writer ∋[h] .write x v) := by
+  intro ⟨_, ⟨readsFromWriter, ⟨hWR, hWW⟩⟩⟩
+  constructor
+  · exact ((g.wr_well_formed reader readsFromWriter x hWR).right |> Exists.imp (fun _ h => h.left))
+  · exact g.ww_writes_rhs _ _ x hWW
+
+
+end DependencyGraph
+
+end AlgebraicLaws
