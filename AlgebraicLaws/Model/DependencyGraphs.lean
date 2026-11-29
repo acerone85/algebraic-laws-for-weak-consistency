@@ -29,13 +29,10 @@ variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 variable (h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val))
 
 @[expose]
-def WrWellFormed
-  (wr : Var → Rel h.transactions h.transactions)
-  (reader writer : ↥h.transactions)
-  (x : Var)
-  : Prop :=
+def WrWellFormed (wr : Var → Rel h.transactions h.transactions) : Prop :=
+  ∀ (reader writer : h.transactions) (x : Var),
     wr x writer reader →
-      reader ≠ writer ∧ ∃ v, reader∋[h] Operation.read x v ∧ writer∋[h] Operation.write x v
+      reader ≠ writer ∧ ∃ v, reader ∋[h] .read x v ∧ writer ∋[h] .write x v
 
 @[expose]
 def ReadHasSource (wr : Var → Rel h.transactions h.transactions) : Prop :=
@@ -72,8 +69,7 @@ structure DependencyGraph where
   ww : Var → Rel h.transactions h.transactions
 
   /-- A read source is distinct from its reader and writes the value read. -/
-  wr_well_formed :
-    ∀ (reader writer : h.transactions) (x : Var), WrWellFormed h wr reader writer x
+  wr_well_formed : WrWellFormed h wr
 
   /-- Every recorded read has a source writer. -/
   read_has_source : ReadHasSource h wr

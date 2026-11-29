@@ -37,10 +37,10 @@ def wr (x : Var) : Rel h.transactions h.transactions :=
     ae.IsLastPredecessorWith h (target := reader) (maxPredecessor := writer)
       (fun writer => ae.IsVisibleWriter _ (reader := reader) (writer := writer) x)
 
-theorem wr_well_formed (x : Var) :
-  (∀ (reader: h.transactions), ae.LastWriterWins h reader x) →
-    ∀ reader writer: h.transactions, WrWellFormed h ae.wr reader writer x := by
-  intro hLastWriteWins reader writer ⟨⟨v, hReadsV⟩, hLastPredecessor⟩
+theorem wr_well_formed
+    (lww : ∀ (reader : h.transactions) (x : Var), ae.LastWriterWins h reader x) :
+    WrWellFormed h ae.wr := by
+  intro reader writer x ⟨⟨v, hReadsV⟩, hLastPredecessor⟩
   constructor
   · have hWriterArReader : ae.ar writer reader := by
       obtain ⟨ hCandidate, hPredecessor⟩ := hLastPredecessor
@@ -52,7 +52,7 @@ theorem wr_well_formed (x : Var) :
   · exists v
     constructor
     · exact hReadsV
-    · have hLastWriter := hLastWriteWins reader v hReadsV
+    · have hLastWriter := lww reader x v hReadsV
       obtain ⟨_, hLastWriteMatchesRead⟩ := hLastWriter
       unfold LastVisibleWriterMatchesRead at hLastWriteMatchesRead
       exact hLastWriteMatchesRead hReadsV writer hLastPredecessor
@@ -150,8 +150,7 @@ def extract (lww : ∀ (t : h.transactions) (x : Var), LastWriterWins h ae t x) 
   {
         wr := ae.wr
         ww := ae.ww
-        wr_well_formed :=
-          fun reader writer x => wr_well_formed ae x (fun t => lww t x) reader writer
+        wr_well_formed := wr_well_formed ae lww
         wr_single_writer_per_read := wr_single_writer_per_read ae
         read_has_source := wr_read_has_source ae lww
         ww_strict_order := ww_strict_total_order ae
