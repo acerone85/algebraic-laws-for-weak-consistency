@@ -140,6 +140,21 @@ theorem isLastPredecessorWith_iff_eq_some
         exact Finset.le_max' _ r ((mem_predecessorsWith h).mpr hr)
     next hEmpty => contradiction
 
+theorem last_predecessor_with_is_unique
+ (target maxPredecessor maxPredecessor' : h.transactions) (p : h.transactions → Prop) :
+  IsLastPredecessorWith h ae target maxPredecessor p →
+    IsLastPredecessorWith h ae target maxPredecessor' p →
+    maxPredecessor = maxPredecessor' := by
+  classical
+  intro hMax hMax'
+  have hEq: lastPredecessorWith h ae target p = some maxPredecessor :=
+    (isLastPredecessorWith_iff_eq_some h ae target maxPredecessor p).mp hMax
+  have hEq': lastPredecessorWith h ae target p = some maxPredecessor' :=
+    (isLastPredecessorWith_iff_eq_some h ae target maxPredecessor' p).mp hMax'
+  rw[hEq'] at hEq
+  apply Option.some_injective
+  exact hEq.symm
+
 /-! ## Visible writers and last write wins -/
 
 /-- A transaction visible to `reader` that writes variable `x`. -/

@@ -28,6 +28,41 @@ variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 
 variable (h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val))
 
+@[expose]
+def WrWellFormed
+  (wr : Var → Rel h.transactions h.transactions)
+  (reader writer : ↥h.transactions)
+  (x : Var)
+  : Prop :=
+    wr x writer reader →
+      reader ≠ writer ∧ ∃ v, reader∋[h] Operation.read x v ∧ writer∋[h] Operation.write x v
+
+@[expose]
+def ReadHasSource (wr : Var → Rel h.transactions h.transactions) : Prop :=
+    ∀ (reader : h.transactions) (x: Var) (v : Val),
+      reader ∋[h] .read x v → ∃ writer : h.transactions, wr x writer reader
+
+@[expose]
+def SingleWriterPerRead (wr : Var → Rel h.transactions h.transactions) : Prop :=
+  ∀ (reader writer writer' : h.transactions) (x: Var) (v: Val),
+    reader ∋[h] .read x v → wr x writer reader → wr x writer' reader → writer = writer'
+
+@[expose]
+def WwStrictTotalOrderPerVariable (ww : Var → Rel h.transactions h.transactions) :=
+  ∀ x : Var, IsStrictTotalOrder
+      {writer : h.transactions | ∃ v : Val, writer ∋[h] .write x v}
+      (fun s t => ww x s t)
+
+@[expose]
+def WwLhsIsWriter (ww : Var → Rel h.transactions h.transactions) :=
+  ∀ (lhs rhs : h.transactions) (x : Var),
+      ww x lhs rhs → ∃ v : Val, lhs ∋[h] .write x v
+
+@[expose]
+def WwRhsIsWriter (ww : Var → Rel h.transactions h.transactions) :=
+  ∀ (lhs rhs : h.transactions) (x : Var),
+      ww x lhs rhs → ∃ v : Val, rhs ∋[h] .write x v
+
 /-- Dependencies over a history, with a unique matching source for every read and
 a strict total write order for each variable. -/
 structure DependencyGraph where
@@ -38,35 +73,22 @@ structure DependencyGraph where
 
   /-- A read source is distinct from its reader and writes the value read. -/
   wr_well_formed :
-    ∀ (reader writer : h.transactions) (x : Var), wr x writer reader →
-      reader ≠ writer ∧ ∃ v : Val, reader ∋[h] .read x v ∧ writer ∋[h] .write x v
+    ∀ (reader writer : h.transactions) (x : Var), WrWellFormed h wr reader writer x
 
   /-- Every recorded read has a source writer. -/
-  read_has_source :
-    ∀ (reader : h.transactions) (x : Var) (v : Val),
-      reader ∋[h] .read x v → ∃ writer : h.transactions, wr x writer reader
+  read_has_source : ReadHasSource h wr
 
   /-- Each reader has at most one source for a given variable. -/
-  wr_single_writer_per_read :
-    ∀ (reader writer writer' : h.transactions) (x : Var),
-      wr x writer reader → wr x writer' reader →
-      writer = writer'
+  wr_single_writer_per_read : SingleWriterPerRead h wr
 
   /-- Write-write dependencies form a strict total order on the writers of each variable. -/
-  ww_strict_order :
-    ∀ x : Var, IsStrictTotalOrder
-      {writer : h.transactions | ∃ v : Val, writer ∋[h] .write x v}
-      (fun s t => ww x s t)
+  ww_strict_order : WwStrictTotalOrderPerVariable h ww
 
   /-- The left endpoint of a write-write dependency writes the variable. -/
-  ww_writes_lhs :
-    ∀ (lhs rhs : h.transactions) (x : Var),
-      ww x lhs rhs → ∃ v : Val, lhs ∋[h] .write x v
+  ww_writes_lhs : WwLhsIsWriter h ww
 
   /-- The right endpoint of a write-write dependency writes the variable. -/
-  ww_writes_rhs :
-    ∀ (lhs rhs : h.transactions) (x : Var),
-      ww x lhs rhs → ∃ v : Val, rhs ∋[h] .write x v
+  ww_writes_rhs : WwRhsIsWriter h ww
 
 namespace DependencyGraph
 
