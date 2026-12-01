@@ -46,7 +46,12 @@ attribute [instance] AbstractExecution.ar_total_order
 
 namespace AbstractExecution
 
+variable {h}
+
 variable (ae : AbstractExecution h)
+
+@[expose]
+def antivis : Rel h.transactions h.transactions := fun s t ↦ ¬ (ae.vis t s)
 
 /-! ## Visibility and causality -/
 
@@ -62,9 +67,9 @@ theorem vis_is_irreflexive : Std.Irrefl ae.vis := by
   exact (ae.ar_total_order.irrefl _) arTT
 
 /-- Causal visibility is a strict order. -/
-theorem causal_vis_is_strict_order : IsCausal h ae → IsStrictOrder _ ae.vis := by
+theorem causal_vis_is_strict_order : IsCausal ae → IsStrictOrder _ ae.vis := by
   intro hCausal
-  exact { toIrrefl := vis_is_irreflexive h ae, toIsTrans := hCausal }
+  exact { toIrrefl := vis_is_irreflexive ae, toIsTrans := hCausal }
 
 /-! ## Arbitration predecessors -/
 
@@ -78,7 +83,7 @@ def predecessorsWith (t : h.transactions)
 @[simp]
 theorem mem_predecessorsWith {ae : AbstractExecution h} {target predecessor : h.transactions}
     {p : h.transactions → Prop} [DecidableRel ae.ar] [DecidablePred p] :
-    predecessor ∈ predecessorsWith h ae target p ↔ ae.ar predecessor target ∧ p predecessor := by
+    predecessor ∈ predecessorsWith ae target p ↔ ae.ar predecessor target ∧ p predecessor := by
   simp [predecessorsWith]
 
 /-- A qualifying predecessor of `target` in arbitration. -/
@@ -90,7 +95,7 @@ def IsPredecessorWith (target predecessor : h.transactions) (p : h.transactions 
 @[expose]
 def IsLastPredecessorWith (target maxPredecessor : h.transactions)
     (p : h.transactions → Prop) : Prop :=
-  let candidates : Set ↑h.transactions := {r | IsPredecessorWith h ae target r p}
+  let candidates : Set ↑h.transactions := {r | IsPredecessorWith ae target r p}
   maxPredecessor ∈ candidates ∧
     ∀ r ∈ candidates, Relation.ReflGen ae.ar r maxPredecessor
 
@@ -100,27 +105,27 @@ def lastPredecessorWith (target : h.transactions)
     (p : h.transactions → Prop) [DecidableRel ae.ar] [DecidablePred p] :
     Option h.transactions :=
   let := linearOrderOfSTO ae.ar
-  let candidates := predecessorsWith h ae target p
+  let candidates := predecessorsWith ae target p
   if hc : candidates.Nonempty then some (candidates.max' hc) else none
 
 /-- The computed predecessor satisfies exactly the greatest-predecessor predicate. -/
 theorem isLastPredecessorWith_iff_eq_some
     (target maxPredecessor : h.transactions) (p : h.transactions → Prop)
     [DecidableRel ae.ar] [DecidablePred p] :
-    IsLastPredecessorWith h ae target maxPredecessor p ↔
-      lastPredecessorWith h ae target p = some maxPredecessor := by
+    IsLastPredecessorWith ae target maxPredecessor p ↔
+      lastPredecessorWith ae target p = some maxPredecessor := by
   let := linearOrderOfSTO ae.ar
   constructor
   · intro hLast
     obtain ⟨hs, hGreatest⟩ := hLast
-    have hsMem : maxPredecessor ∈ predecessorsWith h ae target p :=
-      (mem_predecessorsWith h).mpr hs
-    have hNonempty : (predecessorsWith h ae target p).Nonempty := ⟨maxPredecessor, hsMem⟩
+    have hsMem : maxPredecessor ∈ predecessorsWith ae target p :=
+      (mem_predecessorsWith).mpr hs
+    have hNonempty : (predecessorsWith ae target p).Nonempty := ⟨maxPredecessor, hsMem⟩
     simp only [lastPredecessorWith, dite_eq_left hNonempty, Option.some.injEq]
     apply le_antisymm
     · apply Finset.max'_le
       intro r hr
-      have hRefl := hGreatest r ((mem_predecessorsWith h).mp hr)
+      have hRefl := hGreatest r ((mem_predecessorsWith).mp hr)
       rw [Relation.reflGen_iff, eq_comm] at hRefl
       exact hRefl
     · exact Finset.le_max' _ maxPredecessor hsMem
@@ -132,25 +137,25 @@ theorem isLastPredecessorWith_iff_eq_some
       have hMax := Option.some.inj hLast
       constructor
       · rw [← hMax]
-        exact (mem_predecessorsWith h).mp (Finset.max'_mem _ hNonempty)
+        exact (mem_predecessorsWith).mp (Finset.max'_mem _ hNonempty)
       · intro r hr
         rw [Relation.reflGen_iff, eq_comm]
         change r ≤ maxPredecessor
         rw [← hMax]
-        exact Finset.le_max' _ r ((mem_predecessorsWith h).mpr hr)
+        exact Finset.le_max' _ r ((mem_predecessorsWith).mpr hr)
     next hEmpty => contradiction
 
 theorem last_predecessor_with_is_unique
  (target maxPredecessor maxPredecessor' : h.transactions) (p : h.transactions → Prop) :
-  IsLastPredecessorWith h ae target maxPredecessor p →
-    IsLastPredecessorWith h ae target maxPredecessor' p →
+  IsLastPredecessorWith ae target maxPredecessor p →
+    IsLastPredecessorWith ae target maxPredecessor' p →
     maxPredecessor = maxPredecessor' := by
   classical
   intro hMax hMax'
-  have hEq: lastPredecessorWith h ae target p = some maxPredecessor :=
-    (isLastPredecessorWith_iff_eq_some h ae target maxPredecessor p).mp hMax
-  have hEq': lastPredecessorWith h ae target p = some maxPredecessor' :=
-    (isLastPredecessorWith_iff_eq_some h ae target maxPredecessor' p).mp hMax'
+  have hEq: lastPredecessorWith ae target p = some maxPredecessor :=
+    (isLastPredecessorWith_iff_eq_some ae target maxPredecessor p).mp hMax
+  have hEq': lastPredecessorWith ae target p = some maxPredecessor' :=
+    (isLastPredecessorWith_iff_eq_some ae target maxPredecessor' p).mp hMax'
   rw[hEq'] at hEq
   apply Option.some_injective
   exact hEq.symm
@@ -167,11 +172,11 @@ def IsVisibleWriter (reader writer : h.transactions) (x : Var) : Prop :=
 def LastVisibleWriterMatchesRead (reader : h.transactions) (x : Var) (v : Val) : Prop :=
   reader ∋[h] .read x v →
     ∀ maxWriter : h.transactions,
-    IsLastPredecessorWith h ae
+    IsLastPredecessorWith ae
       (target := reader)
       (maxPredecessor := maxWriter)
       (fun writer : h.transactions =>
-        IsVisibleWriter h ae (reader := reader) (writer := writer) x) →
+        IsVisibleWriter ae (reader := reader) (writer := writer) x) →
     maxWriter ∋[h] .write x v
 
 /-- Each read of `x` has a visible writer and agrees with its last visible writer. -/
@@ -179,19 +184,19 @@ def LastVisibleWriterMatchesRead (reader : h.transactions) (x : Var) (v : Val) :
 def LastWriterWins (reader : h.transactions) (x : Var) : Prop :=
   ∀ v : Val,
     reader ∋[h] .read x v →
-      (∃ maxWriter : h.transactions, IsVisibleWriter h ae
+      (∃ maxWriter : h.transactions, IsVisibleWriter ae
         (reader := reader)
         (writer := maxWriter)
         x) ∧
-      LastVisibleWriterMatchesRead h ae (reader := reader) x v
+      LastVisibleWriterMatchesRead ae (reader := reader) x v
 
 /-- A visible writer is an arbitration predecessor satisfying the visible-writer predicate. -/
 theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : Var) :
-  IsVisibleWriter h ae reader writer x →
-    IsPredecessorWith h ae
+  IsVisibleWriter ae reader writer x →
+    IsPredecessorWith ae
       (target := reader)
       (predecessor := writer)
-      (fun writer => IsVisibleWriter h ae reader writer x) := by
+      (fun writer => IsVisibleWriter ae reader writer x) := by
   intro hVisibleWriter
   constructor
   · obtain ⟨ hVis, _ ⟩ := hVisibleWriter
@@ -201,27 +206,27 @@ theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : Var)
 
 /-- In a finite history, a visible writer guarantees the existence of a last visible writer. -/
 theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x : Var) :
-  IsVisibleWriter h ae reader writer x →
+  IsVisibleWriter ae reader writer x →
     ∃ maxWriter : h.transactions,
-      IsLastPredecessorWith h ae (target := reader) (maxPredecessor := maxWriter)
-      (fun writer => IsVisibleWriter h ae reader writer x) := by
+      IsLastPredecessorWith ae (target := reader) (maxPredecessor := maxWriter)
+      (fun writer => IsVisibleWriter ae reader writer x) := by
   classical
   intro hVisibleWriter
   have hNonEmptyPredecessor :
-    { writer | ae.ar writer reader ∧ IsVisibleWriter h ae reader writer x }.Nonempty := by
+    { writer | ae.ar writer reader ∧ IsVisibleWriter ae reader writer x }.Nonempty := by
     unfold Set.Nonempty
     exists writer
     apply visible_writer_to_predecessor
     exact hVisibleWriter
   have hNonEmptyPredecessorFin :
-    predecessorsWith h ae reader (fun writer => IsVisibleWriter h ae reader writer x)
+    predecessorsWith ae reader (fun writer => IsVisibleWriter ae reader writer x)
       |> Finset.Nonempty := by
     obtain ⟨hWriter, hQualifyingWriter⟩ := hNonEmptyPredecessor
     exists hWriter
-    apply (mem_predecessorsWith h).mpr
+    apply (mem_predecessorsWith).mpr
     exact hQualifyingWriter
   let maxWriterOpt :=
-    lastPredecessorWith h ae reader (fun writer => IsVisibleWriter h ae reader writer x)
+    lastPredecessorWith ae reader (fun writer => IsVisibleWriter ae reader writer x)
   have hMax : ∃ maxWriter, maxWriterOpt = some maxWriter := by
     unfold maxWriterOpt lastPredecessorWith
     dsimp only
@@ -229,7 +234,7 @@ theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x
     exact ⟨_, rfl⟩
   obtain ⟨maxWriter, hMaxWriter⟩ := hMax
   exists maxWriter
-  apply (isLastPredecessorWith_iff_eq_some h ae reader maxWriter _).mpr
+  apply (isLastPredecessorWith_iff_eq_some ae reader maxWriter _).mpr
   exact hMaxWriter
 
 end AbstractExecution
