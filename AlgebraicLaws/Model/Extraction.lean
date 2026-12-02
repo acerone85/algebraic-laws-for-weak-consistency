@@ -44,12 +44,12 @@ left endpoint. Matching read and write values follow from last write wins. -/
 def wr (x : Var) : Rel h.transactions h.transactions :=
   fun writer reader =>
     (∃ v : Val, reader ∋[h] .read x v) ∧
-    ae.IsLastPredecessorWith h (target := reader) (maxPredecessor := writer)
-      (fun writer => ae.IsVisibleWriter _ (reader := reader) (writer := writer) x)
+    ae.IsLastPredecessorWith (target := reader) (maxPredecessor := writer)
+      (fun writer => ae.IsVisibleWriter (reader := reader) (writer := writer) x)
 
 /-- Under last write wins, each write-read edge has distinct endpoints and matching values. -/
 theorem wr_well_formed
-    (lww : ∀ (reader : h.transactions) (x : Var), ae.LastWriterWins h reader x) :
+    (lww : ∀ (reader : h.transactions) (x : Var), ae.LastWriterWins reader x) :
     WrWellFormed h ae.wr := by
   intro reader writer x ⟨⟨v, hReadsV⟩, hLastPredecessor⟩
   constructor
@@ -70,14 +70,14 @@ theorem wr_well_formed
 
 /-- Under last write wins, every recorded read has a write-read source. -/
 theorem wr_read_has_source :
-  (∀ (reader : h.transactions) (x : Var), ae.LastWriterWins h reader x) →
+  (∀ (reader : h.transactions) (x : Var), ae.LastWriterWins reader x) →
     ReadHasSource h ae.wr := by
   intro hLastWriteWins reader x v hReadsV
   unfold wr
   unfold LastWriterWins at hLastWriteWins
   have ⟨⟨writer, hVisibleWriter⟩, _⟩ := hLastWriteWins reader x v hReadsV
   have ⟨maxWriter, hMaxWriter⟩ :=
-    visible_writer_to_max_visible_writer h ae reader writer x hVisibleWriter
+    visible_writer_to_max_visible_writer ae reader writer x hVisibleWriter
   exists maxWriter
   constructor
   · exists v
@@ -92,7 +92,7 @@ theorem wr_single_writer_per_read :
   have ⟨_, hLastWriter'⟩ := hReadsFromWriter'
   exact
     last_predecessor_with_is_unique
-      h ae reader writer writer' _ hLastWriter hLastWriter'
+      ae reader writer writer' _ hLastWriter hLastWriter'
 
 /-! ## Write-write dependencies -/
 
@@ -172,7 +172,7 @@ theorem ww_rhs_is_writer : WwRhsIsWriter h ae.ww := by
 /-- Extracts a dependency graph over the same history from an abstract execution
 satisfying last write wins for every reader and variable. -/
 @[expose]
-def extract (lww : ∀ (reader : h.transactions) (x : Var), LastWriterWins h ae reader x) :
+def extract (lww : ∀ (reader : h.transactions) (x : Var), LastWriterWins ae reader x) :
     DependencyGraph h where
   wr := ae.wr
   ww := ae.ww

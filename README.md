@@ -18,18 +18,21 @@ The formalization currently includes:
 - Dependency graphs with write-read (WR) and write-write (WW) relations, their well-formedness laws, and derived read-write (RW) anti-dependencies.
 - Extraction of a well-formed dependency graph from an abstract execution satisfying LWW for every reader and variable. This construction does not require causality.
 
-The consistency specifications, algebraic laws, and soundness and completeness results remain to be formalized.
+Specification functions, consistency guarantees, and the implication from axioms to co-axioms are also formalized. The remaining algebraic laws, model-specific graph criteria, and soundness and completeness correspondence are in progress.
 
 ## Source layout
 
 | Module | Contents |
 | --- | --- |
+| [`Relations`](AlgebraicLaws/Relations.lean) | General relation transformers, composition notation, and closure lemmas. |
 | [`Histories`](AlgebraicLaws/Model/Histories.lean) | Transaction behaviour, operations, session orders, and finite histories. |
 | [`AbstractExecutions`](AlgebraicLaws/Model/AbstractExecutions.lean) | Visibility, arbitration, predecessor selection, and LWW. |
 | [`DependencyGraphs`](AlgebraicLaws/Model/DependencyGraphs.lean) | Dependency relations, reusable well-formedness predicates, and basic properties. |
 | [`Extraction`](AlgebraicLaws/Model/Extraction.lean) | Extracted WR and WW relations, their correctness proofs, and `AbstractExecution.extract`. |
+| [`XSpecifications`](AlgebraicLaws/Model/XSpecifications.lean) | Specification functions, consistency guarantees, and axiom/co-axiom satisfaction predicates. |
+| [`Coaxioms`](AlgebraicLaws/Laws/Coaxioms.lean) | Proof that axiom satisfaction implies co-axiom satisfaction. |
 
-[`AlgebraicLaws.lean`](AlgebraicLaws.lean) imports all four modules.
+Dependencies flow from general relation infrastructure to model definitions and then to algebraic laws: `Relations → Model → Laws`. The relation module has no dependency on the execution models. [`AlgebraicLaws.lean`](AlgebraicLaws.lean) is the umbrella import.
 
 ## Building
 

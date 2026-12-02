@@ -5,19 +5,25 @@ Authors: Andrea Cerone
 -/
 module
 
-public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Logic.Relation
-public import Mathlib.Data.Finset.Max
-public import Mathlib.Order.RelClasses
 public import Mathlib.Basic.Rel
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Lattice
 
 set_option linter.style.header false
 
+/-!
+# Relations
+
+General relation definitions, composition notation, and closure lemmas.
+This module is independent of histories and execution models.
+-/
+
 public section
 
 namespace AlgebraicLaws
+
+/-- A function mapping binary relations on a carrier to binary relations on that carrier. -/
+abbrev RelationFunction {Tx : Type u} := Rel Tx Tx → Rel Tx Tx
 
 scoped infixr:80 " ∘r " => Relation.Comp
 

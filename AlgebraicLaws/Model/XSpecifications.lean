@@ -31,9 +31,6 @@ universe u v w s
 
 variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 
-/-- A function mapping binary relations on transaction identities to binary relations. -/
-abbrev RelationFunction := Rel Tx Tx → Rel Tx Tx
-
 /-- The universal relation on transaction identities. -/
 def rTop : Rel Tx Tx := fun _ _ => True
 
@@ -117,42 +114,20 @@ structure ConsistencyGuarantee where
   before : SpecificationFunction (Tx := Tx)
   after : SpecificationFunction (Tx := Tx)
 
-namespace ConsistencyGuarantee
-
 variable {h : History (Tx := Tx) (Var := Var)
   (Val := Val) (Session := Session)}
 
-def Satisfies (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := ↑h.transactions)) :=
-  (cg.before ae.vis) ∘r ae.ar ∘r (cg.after ae.vis) ≤ ae.vis
+/-- The two relation transformers induce an axiom satisfied by this execution. -/
+@[expose]
+def Satisfies (ae : AbstractExecution h)
+  (before after : RelationFunction (Tx := ↑h.transactions)) :=
+  (before ae.vis) ∘r ae.ar ∘r (after ae.vis) ≤ ae.vis
 
-def Cosatisfies (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := ↑h.transactions)) :=
-  ((cg.after ae.vis) ∘r (ae.antivis) ∘r (cg.before ae.vis)) \ Eq ≤ ae.ar
+/-- The two relation transformers induce a co-axiom satisfied by this execution. -/
+@[expose]
+def Cosatisfies (ae : AbstractExecution h)
+  (before after : RelationFunction (Tx := ↑h.transactions)) :=
+  ((after ae.vis) ∘r (ae.antivis) ∘r (before ae.vis)) \ Eq ≤ ae.ar
 
-/-- Satisfaction of a guarantee implies its induced co-axiom, using total arbitration.
-Neither causality nor last write wins is required. -/
-theorem coaxiom :
-    ∀ (h : History (Tx := Tx) (Val := Val) (Var := Var) (Session := Session))
-      (ae : AbstractExecution h)
-      (cg : ConsistencyGuarantee (Tx := ↑h.transactions)),
-      Satisfies ae cg → Cosatisfies ae cg := by
-  intro h ae cg hSatisfies
-  unfold Satisfies at hSatisfies
-  unfold Cosatisfies
-  intro s t hCosatisfies
-  obtain ⟨hComposition, hNeqST⟩ := hCosatisfies
-  have hAr := trichotomous_of ae.ar s t
-  rcases hAr with hArST | hEq | hArTS
-  · exact hArST
-  · exact (hNeqST hEq).elim
-  · obtain ⟨s', hAfterSS', ⟨t', hAntivisS'T', hBeforeT'T⟩⟩ := hComposition
-    have hComp : (cg.before ae.vis ∘r ae.ar ∘r cg.after ae.vis) t' s' := by
-      exists t
-      constructor
-      · exact hBeforeT'T
-      · exists s
-    have hVisT'S' := hSatisfies t' s' hComp
-    exact (hAntivisS'T' hVisT'S').elim
-
-end ConsistencyGuarantee
 
 end AlgebraicLaws
