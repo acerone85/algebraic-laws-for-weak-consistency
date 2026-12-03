@@ -52,7 +52,7 @@ instance : CoeFun (SpecificationFunction (Tx := Tx))
 namespace SpecificationFunction
 
 /-- Specification functions preserve binary unions of relations. -/
-theorem specification_function_sup
+theorem map_sup
     (ρ : RelationFunction)
     (hSpecificationFunction : IsSpecificationFunction ρ) :
     ∀ r₁ r₂ : Rel Tx Tx, ρ (r₁ ⊔ r₂) = (ρ r₁) ⊔ (ρ r₂) := by
@@ -62,13 +62,13 @@ theorem specification_function_sup
   have hSpecificationR2 := hSpecificationFunction r₂
   calc
     ρ (r₁ ⊔ r₂) = ρ rTop ⊓ Relation.ReflGen (r₁ ⊔ r₂) := hSpecificationSup
-    _ = ρ rTop ⊓ (Relation.ReflGen r₁ ⊔ Relation.ReflGen r₂) := by rw [reflgen_sup]
+    _ = ρ rTop ⊓ (Relation.ReflGen r₁ ⊔ Relation.ReflGen r₂) := by rw [reflGen_sup]
     _ = (ρ rTop ⊓ Relation.ReflGen r₁) ⊔ (ρ rTop ⊓ Relation.ReflGen r₂) := by rw [inf_sup_left]
     _ = ρ r₁ ⊔ ρ r₂ := by rw [← hSpecificationR1, ← hSpecificationR2]
 
 /-- The union of a specification function's images of all singleton relations
 is its value on the universal relation. -/
-theorem specification_function_isup_to_top
+theorem iSup_singleton_eq_apply_top
     (ρ : RelationFunction)
     (hSpecificationFunction : IsSpecificationFunction ρ) :
     ⨆ (s : Tx) (t : Tx), ρ (singleton s t) = ρ rTop := by
@@ -100,12 +100,12 @@ theorem specification_function_isup_to_top
 
 /-- A specification function's value is the union of its singleton images,
 intersected with the reflexive closure of the input relation. -/
-theorem specification_function_isup_singleton
+theorem eq_iSup_singleton_inf_reflGen
     (ρ : RelationFunction)
     (hSpecificationFunction : IsSpecificationFunction ρ) :
     ∀ r : Rel Tx Tx, ρ r = (⨆ (s : Tx) (t : Tx), ρ (singleton s t)) ⊓ Relation.ReflGen r := by
   intro r
-  rw [specification_function_isup_to_top ρ hSpecificationFunction]
+  rw [iSup_singleton_eq_apply_top ρ hSpecificationFunction]
   exact hSpecificationFunction r
 
 end SpecificationFunction
@@ -121,13 +121,13 @@ variable {h : History (Tx := Tx) (Var := Var)
 @[expose]
 def Satisfies (ae : AbstractExecution h)
   (before after : RelationFunction (Tx := ↑h.transactions)) :=
-  (before ae.vis) ∘r ae.ar ∘r (after ae.vis) ≤ ae.vis
+  (before ae.vis) ∘ᵣ ae.ar ∘ᵣ (after ae.vis) ≤ ae.vis
 
 /-- The two relation transformers induce a co-axiom satisfied by this execution. -/
 @[expose]
 def Cosatisfies (ae : AbstractExecution h)
   (before after : RelationFunction (Tx := ↑h.transactions)) :=
-  ((after ae.vis) ∘r (ae.antivis) ∘r (before ae.vis)) \ Eq ≤ ae.ar
+  ((after ae.vis) ∘ᵣ (ae.antiVis) ∘ᵣ (before ae.vis)) \ Eq ≤ ae.ar
 
 
 end AlgebraicLaws

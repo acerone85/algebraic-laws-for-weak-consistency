@@ -40,7 +40,7 @@ theorem coaxiom :
   · exact hArST
   · contradiction
   · obtain ⟨s', hAfterSS', ⟨t', hAntivisS'T', hBeforeT'T ⟩⟩ := hCosatisfies
-    have hComp : (before ae.vis ∘r ae.ar ∘r after ae.vis) t' s' := by
+    have hComp : (before ae.vis ∘ᵣ ae.ar ∘ᵣ after ae.vis) t' s' := by
       exists t
       constructor
       · exact hBeforeT'T

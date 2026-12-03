@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Rel
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Lattice
+public import Mathlib.Tactic.NthRewrite
 
 set_option linter.style.header false
 
@@ -25,9 +26,9 @@ namespace AlgebraicLaws
 /-- A function mapping binary relations on a carrier to binary relations on that carrier. -/
 abbrev RelationFunction {Tx : Type u} := Rel Tx Tx → Rel Tx Tx
 
-scoped infixr:80 " ∘r " => Relation.Comp
+scoped infixr:80 " ∘ᵣ " => Relation.Comp
 
-theorem reflgen_sup.{u} {α : Type u} (r₁ r₂ : Rel α α) :
+theorem reflGen_sup.{u} {α : Type u} (r₁ r₂ : Rel α α) :
   Relation.ReflGen (r₁ ⊔ r₂) =
     (Relation.ReflGen r₁) ⊔ (Relation.ReflGen r₂) := by
   ext x y
@@ -62,5 +63,78 @@ theorem reflgen_sup.{u} {α : Type u} (r₁ r₂ : Rel α α) :
       · right
         right
         exact hR2
+
+/-- The identity relation restricted to elements satisfying `p`. -/
+@[expose]
+def diagonalTest.{u} {α : Type u} (p : α → Prop) : α → α → Prop :=
+  fun x y => x = y ∧ p x
+
+scoped notation:max "[" p "]ᵣ" => diagonalTest p
+
+variable {α : Type u}
+
+/-- Testing the always-true predicate gives the identity relation. -/
+theorem diagonal_top : [fun _ : α => True]ᵣ = Eq := by
+  ext x y
+  constructor
+  · intro ⟨hEq, _⟩
+    exact hEq
+  · intro hEq
+    constructor
+    · exact hEq
+    · simp
+
+/-- Testing the always-false predicate gives the empty relation. -/
+theorem diagonal_bot : [fun _ : α => False]ᵣ = ⊥ := by
+  ext x y
+  constructor
+  · intro ⟨_, hFalse⟩
+    exact hFalse
+  · intro hBot
+    simp at hBot
+
+/-- A diagonal test on the source leaves a relation unchanged when every source satisfies it. -/
+theorem diagonalTest_comp_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y : α, r x y → p x) :
+  [p]ᵣ ∘ᵣ r = r := by
+  ext x y
+  constructor
+  · intro hComp
+    have ⟨z, ⟨⟨hEqXZ, _⟩, hRZy⟩⟩ := hComp
+    rw [hEqXZ]
+    exact hRZy
+  · intro hRXY
+    have hPX : p x := h x y hRXY
+    exists x
+
+/-- A diagonal test on the target leaves a relation unchanged when every target satisfies it. -/
+theorem comp_diagonalTest_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y : α, r x y → p y) :
+  r ∘ᵣ [p]ᵣ = r := by
+  ext x y
+  constructor
+  · intro ⟨z, ⟨hRXZ, ⟨hEqZY, hPY⟩⟩⟩
+    rw [hEqZY] at hRXZ
+    exact hRXZ
+  · intro hRXY
+    exists y
+    constructor
+    · exact hRXY
+    · constructor
+      · rfl
+      · exact h x y hRXY
+
+/-- Removing identity edges from an irreflexive relation leaves it unchanged. -/
+theorem sdiff_eq_self_of_irrefl (r : Rel α α) (hIrrefl : Std.Irrefl r) :
+  r \ Eq = r := by
+  ext x y
+  constructor
+  · intro ⟨hR, _⟩
+    exact hR
+  · intro hR
+    constructor
+    · exact hR
+    · have hNotRXX := hIrrefl.irrefl x
+      intro hEq
+      nth_rw 2 [hEq] at hNotRXX
+      exact hNotRXX hR
 
 end AlgebraicLaws

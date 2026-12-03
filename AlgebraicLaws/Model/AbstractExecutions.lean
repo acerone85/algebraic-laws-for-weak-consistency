@@ -51,7 +51,7 @@ variable {h}
 variable (ae : AbstractExecution h)
 
 @[expose]
-def antivis : Rel h.transactions h.transactions := fun s t ↦ ¬ (ae.vis t s)
+def antiVis : Rel h.transactions h.transactions := fun s t ↦ ¬ (ae.vis t s)
 
 /-! ## Visibility and causality -/
 
@@ -109,7 +109,7 @@ def lastPredecessorWith (target : h.transactions)
   if hc : candidates.Nonempty then some (candidates.max' hc) else none
 
 /-- The computed predecessor satisfies exactly the greatest-predecessor predicate. -/
-theorem isLastPredecessorWith_iff_eq_some
+theorem isLastPredecessorWith_iff_lastPredecessorWith_eq_some
     (target maxPredecessor : h.transactions) (p : h.transactions → Prop)
     [DecidableRel ae.ar] [DecidablePred p] :
     IsLastPredecessorWith ae target maxPredecessor p ↔
@@ -153,9 +153,9 @@ theorem last_predecessor_with_is_unique
   classical
   intro hMax hMax'
   have hEq: lastPredecessorWith ae target p = some maxPredecessor :=
-    (isLastPredecessorWith_iff_eq_some ae target maxPredecessor p).mp hMax
+    (isLastPredecessorWith_iff_lastPredecessorWith_eq_some ae target maxPredecessor p).mp hMax
   have hEq': lastPredecessorWith ae target p = some maxPredecessor' :=
-    (isLastPredecessorWith_iff_eq_some ae target maxPredecessor' p).mp hMax'
+    (isLastPredecessorWith_iff_lastPredecessorWith_eq_some ae target maxPredecessor' p).mp hMax'
   rw[hEq'] at hEq
   apply Option.some_injective
   exact hEq.symm
@@ -234,7 +234,7 @@ theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x
     exact ⟨_, rfl⟩
   obtain ⟨maxWriter, hMaxWriter⟩ := hMax
   exists maxWriter
-  apply (isLastPredecessorWith_iff_eq_some ae reader maxWriter _).mpr
+  apply (isLastPredecessorWith_iff_lastPredecessorWith_eq_some ae reader maxWriter _).mpr
   exact hMaxWriter
 
 end AbstractExecution
