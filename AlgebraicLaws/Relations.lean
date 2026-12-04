@@ -137,4 +137,62 @@ theorem sdiff_eq_self_of_irrefl (r : Rel α α) (hIrrefl : Std.Irrefl r) :
       nth_rw 2 [hEq] at hNotRXX
       exact hNotRXX hR
 
+theorem comp_sup (r₁ r₂ r₃ : Rel α α) :
+  r₁ ∘ᵣ (r₂ ⊔ r₃) = (r₁ ∘ᵣ r₂) ⊔ (r₁ ∘ᵣ r₃) := by
+  ext x y
+  constructor
+  · intro ⟨z, ⟨hR1XZ, hR2CupR3ZY⟩⟩
+    rcases hR2CupR3ZY with hR2ZY | hR3ZY
+    · left
+      exists z
+    · right
+      exists z
+  · intro hSup
+    rcases hSup with ⟨z, ⟨hR1, hR2⟩⟩ | ⟨z, ⟨hR1, hR3⟩⟩
+    · exists z
+      constructor
+      · exact hR1
+      · left
+        exact hR2
+    · exists z
+      constructor
+      · exact hR1
+      · right
+        exact hR3
+
+theorem sup_comp (r₁ r₂ r₃ : Rel α α) :
+  (r₁ ⊔ r₂) ∘ᵣ r₃ = (r₁ ∘ᵣ r₃) ⊔ (r₂ ∘ᵣ r₃) := by
+  ext x y
+  constructor
+  · intro ⟨z, ⟨hR1SupR2, hR3⟩⟩
+    rcases hR1SupR2 with hR1 | hR2
+    · left
+      exists z
+    · right
+      exists z
+  · intro hSup
+    rcases hSup with ⟨z, ⟨ hR1, hR3⟩⟩ |⟨ z, ⟨ hR2, hR3⟩ ⟩
+    · exists z
+      constructor
+      · left
+        exact hR1
+      · exact hR3
+    · exists z
+      constructor
+      · right
+        exact hR2
+      · exact hR3
+
+theorem comp_inf_le (r₁ r₂ r₃ : Rel α α) :
+  r₁ ∘ᵣ (r₂ ⊓ r₃) ≤ (r₁ ∘ᵣ r₂) ⊓ (r₁ ∘ᵣ r₃) := by
+  intro x y ⟨z, ⟨hR1, ⟨hR2, hR3⟩⟩⟩
+  constructor <;> exists z
+
+theorem inf_comp_le (r₁ r₂ r₃ : Rel α α) :
+  (r₁ ⊓ r₂) ∘ᵣ r₃ ≤ (r₁ ∘ᵣ r₃) ⊓ (r₂ ∘ᵣ r₃) := by
+  intro x y ⟨z, ⟨⟨hR1, hR2⟩, hR3⟩⟩
+  constructor <;> exists z
+
+
+
 end AlgebraicLaws
