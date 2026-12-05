@@ -5,3 +5,4 @@ import AlgebraicLaws.Model.DependencyGraphs
 import AlgebraicLaws.Model.Extraction
 import AlgebraicLaws.Model.XSpecifications
 import AlgebraicLaws.Laws.Coaxioms
+import AlgebraicLaws.Laws.Dependencies
