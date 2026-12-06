@@ -108,6 +108,22 @@ def Performs (t : h.transactions) (operation : Operation (Var := Var) (Val := Va
   | .read x v => (h.transactionBehaviour t).read x = some v
   | .write x v => (h.transactionBehaviour t).write x = some v
 
+end History
+
+scoped notation:50 t "∋[" h "] " op:51 => History.Performs h t op
+
+namespace History
+
+variable (h : History (Var := Var) (Val := Val) (Tx := Tx) (Session := Session))
+
+@[expose]
+def Writes (x : Var) :=
+  fun t : h.transactions => ∃v : Val, Performs _ t (Operation.write x v)
+
+@[expose]
+def Reads (x : Var) :=
+  fun t : h.transactions => ∃v : Val, Performs _ t (Operation.read x v)
+
 /-- Transactions in the same session are equal or ordered in one direction. -/
 theorem same_session_comparable (s t : h.transactions)
     (hs : h.sessionOrder.sessionOf s = h.sessionOrder.sessionOf t) :
@@ -154,7 +170,5 @@ theorem exists_history_with_empty_session_order
   exists h
 
 end History
-
-scoped notation:50 t "∋[" h "] " op:51 => History.Performs h t op
 
 end AlgebraicLaws

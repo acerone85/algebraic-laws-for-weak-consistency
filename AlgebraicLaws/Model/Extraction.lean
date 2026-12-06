@@ -182,6 +182,16 @@ theorem ww_rhs_is_writer : WwRhsIsWriter h ae.ww := by
   obtain ⟨_, ⟨_, hRhsWriter⟩⟩ := hLhsArRhs
   exact hRhsWriter
 
+/-! ## Read-write anti-dependencies -/
+
+/-- A reader is anti-dependent on a distinct writer when that writer follows
+its read source in the write order for the variable. -/
+@[expose]
+def rw (x : Var) : Rel h.transactions h.transactions :=
+  fun reader writer => reader ≠ writer ∧
+    ∃ readsFrom : h.transactions, ae.wr x readsFrom reader ∧
+      ae.ww x readsFrom writer
+
 /-! ## Graph extraction -/
 
 /-- Extracts a dependency graph over the same history from an abstract execution
@@ -197,6 +207,13 @@ def extract (lww : ∀ (reader : h.transactions) (x : Var), LastWriterWins ae re
   ww_strict_order := ww_strict_total_order ae
   ww_writes_lhs := ww_lhs_is_writer ae
   ww_writes_rhs := ww_rhs_is_writer ae
+
+/-- Read-write anti-dependencies agree with those of the extracted dependency graph. -/
+theorem rw_eq_extract_rw
+    (lww : ∀ (reader : h.transactions) (x : Var), LastWriterWins ae reader x)
+    (x : Var) :
+    ae.rw x = (ae.extract lww).rw x := by
+  rfl
 
 end AbstractExecution
 

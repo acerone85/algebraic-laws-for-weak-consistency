@@ -106,6 +106,57 @@ theorem diagonalTest_comp_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y
     have hPX : p x := h x y hRXY
     exists x
 
+theorem of_diagonalTest_comp (p : α → Prop) :
+  ∀ (r : Rel α α) (x y : α), ([p]ᵣ ∘ᵣ r) x y → p x := by
+  intro r x y ⟨z, ⟨⟨_, hP⟩, _⟩⟩
+  exact hP
+
+theorem of_comp_diagonalTest (p : α → Prop) :
+  ∀ (r: Rel α α) (x y : α), (r ∘ᵣ [p]ᵣ) x y → p y := by
+  intro r x y ⟨z, ⟨_, ⟨hEq, hP⟩⟩⟩
+  rw[←hEq]
+  exact hP
+
+theorem comp_diagonalTest_sdiff_eq_sdiff_comp_diagonalTest (r₁ r₂ : Rel α α) (p : α → Prop) :
+  (r₁ ∘ᵣ [p]ᵣ) \ r₂ = (r₁ \ r₂) ∘ᵣ [p]ᵣ := by
+  ext x y
+  constructor
+  · intro ⟨⟨z, ⟨hR1,hDiagonalP⟩⟩, hNotR2⟩
+    have ⟨hEq, hP⟩ := hDiagonalP
+    exists z
+    constructor
+    · constructor
+      · exact hR1
+      · rw [hEq]
+        exact hNotR2
+    · exact hDiagonalP
+  · intro ⟨z, ⟨⟨hR1, hNotR2⟩, hDiagonalP⟩⟩
+    constructor
+    · exists z
+    · obtain ⟨hEq, _⟩ := hDiagonalP
+      rw [← hEq]
+      exact hNotR2
+
+theorem diagonalTest_comp_sdiff_eq_sdiff_diagonalTest_comp (r₁ r₂ : Rel α α) (p : α → Prop) :
+  ([p]ᵣ ∘ᵣ r₁) \ r₂ = [p]ᵣ ∘ᵣ (r₁ \ r₂) := by
+  ext x y
+  constructor
+  · intro ⟨⟨z, ⟨hP, hR1⟩⟩, hNotR2⟩
+    exists z
+    constructor
+    · exact hP
+    · constructor
+      · exact hR1
+      · obtain ⟨hEq, _⟩ := hP
+        rw [← hEq]
+        exact hNotR2
+  · intro ⟨z, ⟨hP, ⟨hR1, hNotR2⟩⟩⟩
+    constructor
+    · exists z
+    · obtain ⟨hEq, _⟩ := hP
+      rw [hEq]
+      exact hNotR2
+
 /-- A diagonal test on the target leaves a relation unchanged when every target satisfies it. -/
 theorem comp_diagonalTest_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y : α, r x y → p y) :
   r ∘ᵣ [p]ᵣ = r := by
@@ -192,6 +243,24 @@ theorem inf_comp_le (r₁ r₂ r₃ : Rel α α) :
   (r₁ ⊓ r₂) ∘ᵣ r₃ ≤ (r₁ ∘ᵣ r₃) ⊓ (r₂ ∘ᵣ r₃) := by
   intro x y ⟨z, ⟨⟨hR1, hR2⟩, hR3⟩⟩
   constructor <;> exists z
+
+scoped postfix:max "ᵀ" => flip
+
+theorem diagonalTest_eq_diagonalTest_flip (p : α → Prop) : [p]ᵣ = [p]ᵣᵀ := by
+  ext x y
+  constructor
+  · intro ⟨hEq, hP⟩
+    unfold flip
+    constructor
+    · rw [hEq]
+    · rw [← hEq]
+      exact hP
+  · intro ⟨hEq, hP⟩
+    rw [hEq]
+    constructor
+    · rfl
+    · rw [← hEq]
+      exact hP
 
 
 
