@@ -262,6 +262,66 @@ theorem diagonalTest_eq_diagonalTest_flip (p : α → Prop) : [p]ᵣ = [p]ᵣᵀ
     · rw [← hEq]
       exact hP
 
+theorem diagonalTest_le_Eq (p : α → Prop) : [p]ᵣ ≤ Eq := by
+  intro x y ⟨hEq, _⟩
+  exact hEq
+
+theorem diagonalTest_inf_eq_comp (p q : α → Prop) :
+  [p ⊓ q]ᵣ = [p]ᵣ ∘ᵣ [q]ᵣ := by
+  ext x y
+  constructor
+  · intro ⟨hEq, ⟨hP, hQ⟩⟩
+    exists y
+    constructor
+    · exact And.intro hEq hP
+    · rw [← hEq]
+      exact And.intro rfl hQ
+  · intro ⟨z, ⟨⟨hEqXZ, hP⟩ , ⟨hEqYZ, hQ⟩⟩⟩
+    rw [← hEqYZ]
+    constructor
+    · exact hEqXZ
+    · constructor
+      · exact hP
+      · rw [hEqXZ]
+        exact hQ
+
+theorem comp_diagonalTest_inf_eq_inf_comp_diagonalTest (r₁ r₂ : Rel α α) (p : α → Prop) :
+  (r₁ ∘ᵣ [p]ᵣ) ⊓ r₂ = (r₁ ⊓ r₂) ∘ᵣ [p]ᵣ := by
+  ext x y
+  constructor
+  · intro ⟨⟨z, ⟨hR1, ⟨hEq, hP⟩⟩⟩, hR2⟩
+    exists z
+    constructor
+    · rw [← hEq] at hR2
+      exact And.intro hR1 hR2
+    · exact And.intro hEq hP
+  · intro ⟨z, ⟨⟨hR1, hR2⟩, ⟨hEq, hP⟩⟩⟩
+    constructor
+    · rw [← hEq]
+      exists z
+    · rw [← hEq]
+      exact hR2
+
+theorem diagonalTest_comp_inf_eq_diagonalTest_inf_comp (r₁ r₂ : Rel α α) (p : α → Prop) :
+  ([p]ᵣ ∘ᵣ r₁) ⊓ r₂ = [p]ᵣ ∘ᵣ (r₁ ⊓ r₂) := by
+  ext x y
+  constructor
+  · intro ⟨⟨z, ⟨⟨hEq, hP⟩, hR1⟩⟩, hR2⟩
+    exists x
+    · constructor
+      · exact And.intro rfl hP
+      · rw [← hEq] at hR1
+        exact And.intro hR1 hR2
+  · intro ⟨z,⟨⟨hEq, hP⟩, ⟨hR1, hR2⟩⟩⟩
+    constructor
+    · exists z
+    · rw [hEq]
+      exact hR2
+
+
+
+
+
 
 
 end AlgebraicLaws
