@@ -19,10 +19,13 @@ The formalization currently includes:
 - Dependency graphs with write-read (WR) and write-write (WW) relations, their well-formedness laws, and derived read-write (RW) anti-dependencies.
 - Extraction of a well-formed dependency graph from an abstract execution satisfying LWW for every reader and variable. This construction does not require causality.
 - Specification functions with preservation of binary unions and a decomposition into singleton images, together with bundled consistency guarantees and axiom/co-axiom satisfaction predicates.
-- The co-axiom implication for arbitrary relation transformers. Its proof requires neither causality, LWW, nor the specification-function constraint.
-- Initial dependency laws: removing identity edges leaves per-variable WR and WW relations and their unions unchanged; restricting WR to writing sources and reading targets also leaves it unchanged. These results do not require LWW or causality.
+- All algebraic laws of Figure 3: diagonal-test laws (a), dependency laws (b), abstract-execution laws (c), and guarantee-induced laws (d). Some laws are established as stronger equalities, and the defining inclusions for abstract executions and axiom satisfaction are supplied by their definitions.
+- One-sided and two-sided endpoint-test laws for WR, WW, and RW, identity-edge removal, and the relational characterization of RW using converse WR and WW.
+- The co-axiom implication for arbitrary relation transformers, plus the two locality-dependent laws for specification functions.
 
-The full development of Figure 3's algebraic laws, X-specifications as sets of guarantees, induced history-level consistency models, model-specific graph criteria, and the completeness correspondence remain to be completed.
+Assumptions are explicit in the theorem statements. Within Figure 3, causality is needed for (c.4), (c.8), and (c.9). None of the laws needs an explicit LWW hypothesis with the current dependency definitions: WR already selects the last visible writer. LWW is required when constructing a well-formed dependency graph, to guarantee read-source existence and agreement between read and written values. This distinction does not establish independence from conflict resolution, since last-writer maximality is built into WR.
+
+X-specifications as sets of guarantees, induced history-level consistency models, model-specific graph criteria, and the weak and strong correspondence results remain to be completed.
 
 ## Source layout
 
@@ -34,8 +37,9 @@ The full development of Figure 3's algebraic laws, X-specifications as sets of g
 | [`DependencyGraphs`](AlgebraicLaws/Model/DependencyGraphs.lean) | Dependency relations, reusable well-formedness predicates, and basic properties. |
 | [`Extraction`](AlgebraicLaws/Model/Extraction.lean) | Extracted WR and WW relations, their correctness proofs, and `AbstractExecution.extract`. |
 | [`XSpecifications`](AlgebraicLaws/Model/XSpecifications.lean) | Specification functions, consistency guarantees, and axiom/co-axiom satisfaction predicates. |
-| [`Coaxioms`](AlgebraicLaws/Laws/Coaxioms.lean) | Proof that axiom satisfaction implies co-axiom satisfaction for arbitrary relation transformers. |
-| [`Dependencies`](AlgebraicLaws/Laws/Dependencies.lean) | Algebraic laws for extracted dependency relations, including identity-edge removal and WR endpoint tests. |
+| [`Coaxioms`](AlgebraicLaws/Laws/Coaxioms.lean) | The co-axiom implication and the two locality-dependent laws of Figure 3(d). |
+| [`Dependencies`](AlgebraicLaws/Laws/Dependencies.lean) | Figure 3(b), endpoint-test laws for WR/WW/RW, and the relational characterization of RW. |
+| [`Abstract-execution laws`](AlgebraicLaws/Laws/AbstractExecutions.lean) | Figure 3(c): dependency inclusions, transitive closures, anti-visibility, and arbitration constraints. |
 
 Dependencies flow from general relation infrastructure to model definitions and then to algebraic laws: `Relations → Model → Laws`. The relation module has no dependency on the execution models. [`AlgebraicLaws.lean`](AlgebraicLaws.lean) is the umbrella import.
 
@@ -60,10 +64,11 @@ For interactive development, open the repository in VS Code with the Lean 4 exte
 
 ## Planned development
 
-- Complete the algebraic laws of Figure 3, building on the co-axiom theorem and initial dependency laws.
+- Define concrete consistency guarantees and instantiate the algebraic laws to establish model-specific acyclicity conditions and the paper's robustness criteria.
 - Define X-specifications as sets of consistency guarantees, their execution semantics, and the induced consistency models over histories.
-- Instantiate the algebraic laws to establish model-specific acyclicity conditions and the paper's robustness criteria.
-- Formalize graph specifications and the completeness correspondence for the covered class of specifications, including reconstruction of abstract executions from dependency graphs under the appropriate hypotheses.
+- Formalize a semantics of Snapshot Isolation derived from Berenson et al., [*A Critique of ANSI SQL Isolation Levels* (1995)](https://arxiv.org/abs/cs/0701157), and prove its correspondence with the SI X-specification. State the observable-history projection and assumptions explicitly, distinguishing soundness from completeness.
+- Define G-specifications and their history semantics, then lift the execution-level acyclicity results to weak correspondence: inclusion of each X-model in the corresponding G-model.
+- Prove strong correspondence for the paper's covered class of specifications, including the fixed-point constraint system and reconstruction of abstract executions from dependency graphs under the appropriate hypotheses.
 
 Definitions and proof interfaces may evolve as the formalization progresses. The current development uses finite histories and read/write transaction behaviour; more general settings are future work.
 
