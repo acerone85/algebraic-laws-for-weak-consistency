@@ -48,4 +48,71 @@ theorem coaxiom :
     have hVisT'S' := (hSatisfies t' s') hComp
     contradiction
 
+theorem ar_comp_rho_comp_antivis_comp_pi_all_inv_le_eq_antivis
+  (ae : AbstractExecution h) (cg : ConsistencyGuarantee)
+  (hSatisfies : Satisfies ae cg.before cg.after) :
+  (ae.ar ∘ᵣ cg.after ae.vis ∘ᵣ ae.antiVis) ⊓ (cg.before ⊤)ᵀ ≤ ae.antiVis :=
+  by
+  intro s t hAll hVisTS
+  obtain ⟨ hComp, hBeforeTopTS⟩ := hAll
+  obtain ⟨s', ⟨hArSS', hCG⟩⟩ := hComp
+  obtain ⟨t', ⟨hAfterS'T', hAntiVisCompBefore⟩⟩ := hCG
+  have hBeforeST : cg.before ae.vis t s := by
+    rw[cg.before.property ae.vis]
+    constructor
+    · exact hBeforeTopTS
+    · right
+      exact hVisTS
+  have hNeqS'S : s' ≠ s := by
+    intro hEq
+    rw [hEq] at hArSS'
+    exact ae.ar_total_order.irrefl _ hArSS'
+  have hARS'S : ae.ar s' s := by
+    apply coaxiom h ae cg.before cg.after hSatisfies
+    constructor
+    · exists t'
+      apply And.intro hAfterS'T'
+      exists t
+    · exact hNeqS'S
+  apply ae.ar_total_order.irrefl s
+  apply ae.ar_total_order.trans
+  · exact hArSS'
+  · exact hARS'S
+
+
+
+/-- The dual locality law: anti-visibility followed by the before relation and
+arbitration remains anti-visible when the reversed endpoints match the after mask.
+This is Figure 3(d.4), and requires neither causality nor last write wins. -/
+theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
+    {h : History (Tx := Tx) (Var := Var) (Val := Val) (Session := Session)}
+    (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions))
+    (hSatisfies : Satisfies ae cg.before cg.after) :
+    (ae.antiVis ∘ᵣ cg.before ae.vis ∘ᵣ ae.ar) ⊓ (cg.after ⊤)ᵀ ≤ ae.antiVis := by
+  intro s t hAll hVisTS
+  obtain ⟨hComp, hAfterTopTS⟩ := hAll
+  obtain ⟨s', ⟨hAntiVisSS', hBeforeCompAr⟩⟩ := hComp
+  obtain ⟨t', ⟨hBeforeS'T', hArT'T⟩⟩ := hBeforeCompAr
+  have hAfterTS : cg.after ae.vis t s := by
+    rw [cg.after.property ae.vis]
+    constructor
+    · exact hAfterTopTS
+    · right
+      exact hVisTS
+  have hNeqTT' : t ≠ t' := by
+    intro hEq
+    rw [hEq] at hArT'T
+    exact ae.ar_total_order.irrefl _ hArT'T
+  have hArTT' : ae.ar t t' := by
+    apply coaxiom h ae cg.before cg.after hSatisfies
+    constructor
+    · exists s
+      apply And.intro hAfterTS
+      exists s'
+    · exact hNeqTT'
+  apply ae.ar_total_order.irrefl t'
+  apply ae.ar_total_order.trans
+  · exact hArT'T
+  · exact hArTT'
+
 end AlgebraicLaws

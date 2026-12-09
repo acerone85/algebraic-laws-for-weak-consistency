@@ -31,16 +31,14 @@ universe u v w s
 
 variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 
-/-- The universal relation on transaction identities. -/
-def rTop : Rel Tx Tx := fun _ _ => True
-
 /-- The relation containing exactly the ordered pair `(s, t)`. -/
 def singleton (s t : Tx) : Rel Tx Tx := fun s' t' => s = s' ∧ t = t'
 
 /-- A relation transformer is a specification function when its output is the
 intersection of its value on the universal relation with the input's reflexive closure. -/
+@[expose]
 def IsSpecificationFunction (ρ : RelationFunction) :=
-  ∀ r : Rel Tx Tx, ρ r = ρ rTop ⊓ Relation.ReflGen r
+  ∀ r : Rel Tx Tx, ρ r = ρ ⊤ ⊓ Relation.ReflGen r
 
 @[expose]
 def SpecificationFunction := { ρ : RelationFunction (Tx := Tx) // IsSpecificationFunction ρ}
@@ -61,9 +59,9 @@ theorem map_sup
   have hSpecificationR1 := hSpecificationFunction r₁
   have hSpecificationR2 := hSpecificationFunction r₂
   calc
-    ρ (r₁ ⊔ r₂) = ρ rTop ⊓ Relation.ReflGen (r₁ ⊔ r₂) := hSpecificationSup
-    _ = ρ rTop ⊓ (Relation.ReflGen r₁ ⊔ Relation.ReflGen r₂) := by rw [reflGen_sup]
-    _ = (ρ rTop ⊓ Relation.ReflGen r₁) ⊔ (ρ rTop ⊓ Relation.ReflGen r₂) := by rw [inf_sup_left]
+    ρ (r₁ ⊔ r₂) = ρ ⊤ ⊓ Relation.ReflGen (r₁ ⊔ r₂) := hSpecificationSup
+    _ = ρ ⊤ ⊓ (Relation.ReflGen r₁ ⊔ Relation.ReflGen r₂) := by rw [reflGen_sup]
+    _ = (ρ ⊤ ⊓ Relation.ReflGen r₁) ⊔ (ρ ⊤ ⊓ Relation.ReflGen r₂) := by rw [inf_sup_left]
     _ = ρ r₁ ⊔ ρ r₂ := by rw [← hSpecificationR1, ← hSpecificationR2]
 
 /-- The union of a specification function's images of all singleton relations
@@ -71,7 +69,7 @@ is its value on the universal relation. -/
 theorem iSup_singleton_eq_apply_top
     (ρ : RelationFunction)
     (hSpecificationFunction : IsSpecificationFunction ρ) :
-    ⨆ (s : Tx) (t : Tx), ρ (singleton s t) = ρ rTop := by
+    ⨆ (s : Tx) (t : Tx), ρ (singleton s t) = ρ ⊤ := by
   ext s' t'
   constructor
   · intro hSingletonSup

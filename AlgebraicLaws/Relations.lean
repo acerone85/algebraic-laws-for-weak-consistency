@@ -318,10 +318,14 @@ theorem diagonalTest_comp_inf_eq_diagonalTest_inf_comp (r₁ r₂ : Rel α α) (
     · rw [hEq]
       exact hR2
 
+theorem compl_flip_eq_flip_compl (r : Rel α α) : (rᶜ)ᵀ = (rᵀ)ᶜ := by
+  ext x y
+  constructor
+  · intro hNotRXY hRYX
+    exact hNotRXY hRYX
+  · intro hNotRYX hRXY
+    exact hNotRYX hRXY
 
-
-
-
-
+scoped postfix:max "⁺" => Relation.TransGen
 
 end AlgebraicLaws
