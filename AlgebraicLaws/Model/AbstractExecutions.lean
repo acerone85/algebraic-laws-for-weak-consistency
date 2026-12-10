@@ -50,6 +50,7 @@ variable {h}
 
 variable (ae : AbstractExecution h)
 
+/-- The converse of the complement of visibility: the target is not visible to the source. -/
 @[expose]
 def antiVis : Rel h.transactions h.transactions := fun s t ↦ ¬ (ae.vis t s)
 
@@ -80,6 +81,8 @@ def predecessorsWith (t : h.transactions)
     Finset h.transactions :=
   Finset.univ.filter (fun s => ae.ar s t ∧ p s)
 
+/-- Membership in the filtered predecessor set means arbitration precedence
+and satisfaction of `p`. -/
 @[simp]
 theorem mem_predecessorsWith {ae : AbstractExecution h} {target predecessor : h.transactions}
     {p : h.transactions → Prop} [DecidableRel ae.ar] [DecidablePred p] :
@@ -145,18 +148,19 @@ theorem isLastPredecessorWith_iff_lastPredecessorWith_eq_some
         exact Finset.le_max' _ r ((mem_predecessorsWith).mpr hr)
     next hEmpty => contradiction
 
+/-- Two greatest arbitration predecessors satisfying the same predicate are equal. -/
 theorem last_predecessor_with_is_unique
- (target maxPredecessor maxPredecessor' : h.transactions) (p : h.transactions → Prop) :
-  IsLastPredecessorWith ae target maxPredecessor p →
+    (target maxPredecessor maxPredecessor' : h.transactions) (p : h.transactions → Prop) :
+    IsLastPredecessorWith ae target maxPredecessor p →
     IsLastPredecessorWith ae target maxPredecessor' p →
     maxPredecessor = maxPredecessor' := by
   classical
   intro hMax hMax'
-  have hEq: lastPredecessorWith ae target p = some maxPredecessor :=
+  have hEq : lastPredecessorWith ae target p = some maxPredecessor :=
     (isLastPredecessorWith_iff_lastPredecessorWith_eq_some ae target maxPredecessor p).mp hMax
-  have hEq': lastPredecessorWith ae target p = some maxPredecessor' :=
+  have hEq' : lastPredecessorWith ae target p = some maxPredecessor' :=
     (isLastPredecessorWith_iff_lastPredecessorWith_eq_some ae target maxPredecessor' p).mp hMax'
-  rw[hEq'] at hEq
+  rw [hEq'] at hEq
   apply Option.some_injective
   exact hEq.symm
 
@@ -192,21 +196,21 @@ def LastWriterWins (reader : h.transactions) (x : Var) : Prop :=
 
 /-- A visible writer is an arbitration predecessor satisfying the visible-writer predicate. -/
 theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : Var) :
-  IsVisibleWriter ae reader writer x →
+    IsVisibleWriter ae reader writer x →
     IsPredecessorWith ae
       (target := reader)
       (predecessor := writer)
       (fun writer => IsVisibleWriter ae reader writer x) := by
   intro hVisibleWriter
   constructor
-  · obtain ⟨ hVis, _ ⟩ := hVisibleWriter
+  · obtain ⟨hVis, _⟩ := hVisibleWriter
     apply ae.vis_in_ar
     exact hVis
   · exact hVisibleWriter
 
 /-- In a finite history, a visible writer guarantees the existence of a last visible writer. -/
 theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x : Var) :
-  IsVisibleWriter ae reader writer x →
+    IsVisibleWriter ae reader writer x →
     ∃ maxWriter : h.transactions,
       IsLastPredecessorWith ae (target := reader) (maxPredecessor := maxWriter)
       (fun writer => IsVisibleWriter ae reader writer x) := by

@@ -116,13 +116,15 @@ namespace History
 
 variable (h : History (Var := Var) (Val := Val) (Tx := Tx) (Session := Session))
 
+/-- The predicate selecting participating transactions that write some value to `x`. -/
 @[expose]
 def Writes (x : Var) :=
-  fun t : h.transactions => ∃v : Val, Performs _ t (Operation.write x v)
+  fun t : h.transactions => ∃ v : Val, Performs _ t (Operation.write x v)
 
+/-- The predicate selecting participating transactions that read some value from `x`. -/
 @[expose]
 def Reads (x : Var) :=
-  fun t : h.transactions => ∃v : Val, Performs _ t (Operation.read x v)
+  fun t : h.transactions => ∃ v : Val, Performs _ t (Operation.read x v)
 
 /-- Transactions in the same session are equal or ordered in one direction. -/
 theorem same_session_comparable (s t : h.transactions)
@@ -138,8 +140,8 @@ theorem same_session_comparable (s t : h.transactions)
 /-- Every finite transaction set admits a history with an empty session order,
 using transaction identities as session identifiers. -/
 theorem exists_history_with_empty_session_order
-  (transactions : Finset Tx)
-  (transactionBehaviour : ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)) :
+    (transactions : Finset Tx)
+    (transactionBehaviour : ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)) :
     ∃ h : History (Session := Tx) (Var := Var) (Val := Val),
       h.transactions = transactions ∧ h.sessionOrder.IsEmpty := by
   let sessionOrder : SessionOrder transactions := {

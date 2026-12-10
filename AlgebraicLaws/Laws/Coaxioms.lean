@@ -26,9 +26,9 @@ variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 
 /-- An axiom implies its co-axiom for arbitrary relation transformers. -/
 theorem coaxiom :
-  ∀ (h: History (Tx := Tx) (Val := Val) (Var := Var) (Session := Session))
-  (ae: AbstractExecution h)
-  (before after: RelationFunction (Tx := h.transactions)),
+    ∀ (h : History (Tx := Tx) (Val := Val) (Var := Var) (Session := Session))
+      (ae : AbstractExecution h)
+      (before after : RelationFunction (Tx := h.transactions)),
     Satisfies (h := h) ae before after → Cosatisfies (h := h) ae before after := by
   intro h ae before after hSatisfies
   unfold Satisfies at hSatisfies
@@ -39,7 +39,7 @@ theorem coaxiom :
   rcases hAr with hArST | hEq | hArTS
   · exact hArST
   · contradiction
-  · obtain ⟨s', hAfterSS', ⟨t', hAntivisS'T', hBeforeT'T ⟩⟩ := hCosatisfies
+  · obtain ⟨s', hAfterSS', ⟨t', hAntivisS'T', hBeforeT'T⟩⟩ := hCosatisfies
     have hComp : (before ae.vis ∘ᵣ ae.ar ∘ᵣ after ae.vis) t' s' := by
       exists t
       constructor
@@ -48,17 +48,19 @@ theorem coaxiom :
     have hVisT'S' := (hSatisfies t' s') hComp
     contradiction
 
+/-- Arbitration followed by the after relation and anti-visibility remains anti-visible
+when the reversed endpoints match the before mask. Locality of before supplies
+the missing guarantee edge; neither causality nor last write wins is required. -/
 theorem ar_comp_rho_comp_antivis_comp_pi_all_inv_le_eq_antivis
-  (ae : AbstractExecution h) (cg : ConsistencyGuarantee)
-  (hSatisfies : Satisfies ae cg.before cg.after) :
-  (ae.ar ∘ᵣ cg.after ae.vis ∘ᵣ ae.antiVis) ⊓ (cg.before ⊤)ᵀ ≤ ae.antiVis :=
-  by
+    (ae : AbstractExecution h) (cg : ConsistencyGuarantee)
+    (hSatisfies : Satisfies ae cg.before cg.after) :
+    (ae.ar ∘ᵣ cg.after ae.vis ∘ᵣ ae.antiVis) ⊓ (cg.before ⊤)ᵀ ≤ ae.antiVis := by
   intro s t hAll hVisTS
-  obtain ⟨ hComp, hBeforeTopTS⟩ := hAll
+  obtain ⟨hComp, hBeforeTopTS⟩ := hAll
   obtain ⟨s', ⟨hArSS', hCG⟩⟩ := hComp
   obtain ⟨t', ⟨hAfterS'T', hAntiVisCompBefore⟩⟩ := hCG
   have hBeforeST : cg.before ae.vis t s := by
-    rw[cg.before.property ae.vis]
+    rw [cg.before.property ae.vis]
     constructor
     · exact hBeforeTopTS
     · right
@@ -78,8 +80,6 @@ theorem ar_comp_rho_comp_antivis_comp_pi_all_inv_le_eq_antivis
   apply ae.ar_total_order.trans
   · exact hArSS'
   · exact hARS'S
-
-
 
 /-- The dual locality law: anti-visibility followed by the before relation and
 arbitration remains anti-visible when the reversed endpoints match the after mask.

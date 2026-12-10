@@ -13,6 +13,13 @@ public import AlgebraicLaws.Model.Extraction
 
 set_option linter.style.header false
 
+/-!
+# Abstract-execution laws
+
+Algebraic inclusions connecting dependencies, visibility, anti-visibility, and
+arbitration. Causality is an explicit hypothesis exactly where it is required.
+-/
+
 public section
 
 namespace AlgebraicLaws
@@ -23,32 +30,32 @@ variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 
 variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
 
-namespace AbstractExecution
-
-end AbstractExecution
-
+/-- Each write-read dependency is a visibility edge. -/
 theorem wr_le_vis (ae : AbstractExecution h) :
-  ∀ x : Var, ae.wr x ≤ ae.vis := by
+    ∀ x : Var, ae.wr x ≤ ae.vis := by
   intro x writer reader ⟨_, ⟨⟨_, ⟨hVis, _⟩⟩, _⟩⟩
   exact hVis
 
+/-- The union of all write-read dependencies is contained in visibility. -/
 theorem wr_iSup_le_vis (ae : AbstractExecution h) :
-  let wr := ⨆ (x: Var), ae.wr x
-  wr ≤ ae.vis := by
+    let wr := ⨆ (x : Var), ae.wr x
+    wr ≤ ae.vis := by
   intro wr writer reader hWr
   unfold wr at hWr
   simp only [iSup_apply, iSup_Prop_eq] at hWr
   obtain ⟨x, hWr⟩ := hWr
   exact wr_le_vis ae x _ _ hWr
 
+/-- Each write-write dependency respects arbitration. -/
 theorem ww_le_ar (ae : AbstractExecution h) :
-  ∀ x : Var, ae.ww x ≤ ae.ar := by
-  intro x writer reader ⟨hAr,_⟩
+    ∀ x : Var, ae.ww x ≤ ae.ar := by
+  intro x writer reader ⟨hAr, _⟩
   exact hAr
 
+/-- The union of all write-write dependencies respects arbitration. -/
 theorem ww_iSup_le_ar (ae : AbstractExecution h) :
-  let ww := ⨆ (x: Var), ae.ww x
-  ww ≤ ae.ar := by
+    let ww := ⨆ (x : Var), ae.ww x
+    ww ≤ ae.ar := by
   intro ww writer reader hWw
   unfold ww at hWw
   simp only [iSup_apply, iSup_Prop_eq] at hWw
@@ -86,29 +93,42 @@ theorem rw_le_antivis (ae : AbstractExecution h) (x : Var) :
     · exact hArWriterReadsFrom
   exact ae.ar_total_order.irrefl _ hArCyclic
 
+/-- The union of all read-write anti-dependencies is contained in anti-visibility. -/
+theorem rw_iSup_le_antivis (ae : AbstractExecution h) :
+    let rw := ⨆ (x : Var), ae.rw x
+    rw ≤ ae.antiVis := by
+  intro rw writer reader hRw
+  unfold rw at hRw
+  simp only [iSup_apply, iSup_Prop_eq] at hRw
+  obtain ⟨x, hRw⟩ := hRw
+  exact rw_le_antivis ae x _ _ hRw
+
+/-- In a causal execution, every nonempty visibility path is a visibility edge. -/
 theorem causal_vis_trans_le_vis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-  ae.vis⁺ ≤ ae.vis := by
+    ae.vis⁺ ≤ ae.vis := by
   intro s t hVisTrans
   induction hVisTrans with
-  | single hVis  => exact hVis
+  | single hVis => exact hVis
   | tail _ hVis hInduction =>
     exact hCausal.trans _ _ _ hInduction hVis
 
+/-- Every nonempty arbitration path is an arbitration edge. -/
 theorem ar_trans_le_ar (ae : AbstractExecution h) :
-  ae.ar⁺ ≤ ae.ar := by
+    ae.ar⁺ ≤ ae.ar := by
   intro s t hArTrans
   induction hArTrans with
-  | single hAr  => exact hAr
+  | single hAr => exact hAr
   | tail _ hAr hInduction =>
     exact ae.ar_total_order.toIsTrans.trans _ _ _ hInduction hAr
 
+/-- A writer visible to a reader precedes every target of that reader's anti-dependencies. -/
 theorem writes_comp_vis_comp_rw_le_ar (ae : AbstractExecution h) (x : Var) :
-  [h.Writes x]ᵣ ∘ᵣ ae.vis ∘ᵣ ae.rw x ≤ ae.ar := by
+    [h.Writes x]ᵣ ∘ᵣ ae.vis ∘ᵣ ae.rw x ≤ ae.ar := by
   intro lhsWriter rhsWriter hComp
   obtain ⟨lhsWriter', ⟨hLhsWrites, hVisCompRw⟩⟩ := hComp
   obtain ⟨reader, ⟨hVis, hRw⟩⟩ := hVisCompRw
   obtain ⟨hEqLhsWriters, hWritesLhsWriter⟩ := hLhsWrites
-  rw[← hEqLhsWriters] at hVis
+  rw [← hEqLhsWriters] at hVis
   have ⟨hNeqReaderRhsWriter, ⟨readsFrom, ⟨hWr, hWw⟩⟩⟩ := hRw
   have ⟨_, ⟨_, hLastPredecessor⟩⟩ := hWr
   have ⟨hArReadsFromWriter, _⟩ := hWw
@@ -126,9 +146,10 @@ theorem writes_comp_vis_comp_rw_le_ar (ae : AbstractExecution h) (x : Var) :
   · exact hArReadsFromWriter
   · exact ae.ar_total_order.trans _ _ _ hAr hArReadsFromWriter
 
+/-- Anti-visibility followed by visibility cannot return to its starting transaction. -/
 theorem antivis_comp_vis_irrefl (ae : AbstractExecution h) :
-  (ae.antiVis ∘ᵣ ae.vis) ⊓ Eq ≤ ⊥ := by
-  intro s t ⟨⟨u, ⟨ hAntiVis, hVis⟩⟩, hEq⟩
+    (ae.antiVis ∘ᵣ ae.vis) ⊓ Eq ≤ ⊥ := by
+  intro s t ⟨⟨u, ⟨hAntiVis, hVis⟩⟩, hEq⟩
   unfold AbstractExecution.antiVis at hAntiVis
   rw [hEq] at hAntiVis
   exact False.elim (hAntiVis hVis)
@@ -141,25 +162,26 @@ theorem vis_comp_antivis_irrefl (ae : AbstractExecution h) :
   rw [← hEq] at hAntiVis
   exact False.elim (hAntiVis hVis)
 
+/-- Causal transitivity preserves anti-visibility when visibility is appended. -/
 theorem causal_antivis_comp_vis_le_antivis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-  ae.antiVis ∘ᵣ ae.vis ≤ ae.antiVis := by
+    ae.antiVis ∘ᵣ ae.vis ≤ ae.antiVis := by
   intro s t ⟨u, ⟨hAntiVis, hVisUT⟩⟩
   unfold AbstractExecution.antiVis at hAntiVis
   intro hVisTS
   apply hAntiVis
   exact hCausal.trans _ _ _ hVisUT hVisTS
 
+/-- Causal transitivity preserves anti-visibility when visibility is prepended. -/
 theorem causal_vis_comp_antivis_le_antivis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-  ae.vis ∘ᵣ ae.antiVis ≤ ae.antiVis := by
-  intro s t ⟨u, ⟨hVisSU, hAntiVisUT ⟩⟩ hVisTS
+    ae.vis ∘ᵣ ae.antiVis ≤ ae.antiVis := by
+  intro s t ⟨u, ⟨hVisSU, hAntiVisUT⟩⟩ hVisTS
   apply hAntiVisUT
   exact hCausal.trans _ _ _ hVisTS hVisSU
 
+/-- Arbitration has no identity edges. -/
 theorem ar_inf_eq_le_bot (ae : AbstractExecution h) : ae.ar ⊓ Eq ≤ ⊥ := by
   intro s t ⟨hAr, hEq⟩
-  rw[hEq] at hAr
+  rw [hEq] at hAr
   exact ae.ar_total_order.irrefl _ hAr
-
-
 
 end AlgebraicLaws

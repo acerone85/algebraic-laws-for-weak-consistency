@@ -40,6 +40,7 @@ intersection of its value on the universal relation with the input's reflexive c
 def IsSpecificationFunction (ρ : RelationFunction) :=
   ∀ r : Rel Tx Tx, ρ r = ρ ⊤ ⊓ Relation.ReflGen r
 
+/-- A relation transformer bundled with proof of its specification-function law. -/
 @[expose]
 def SpecificationFunction := { ρ : RelationFunction (Tx := Tx) // IsSpecificationFunction ρ}
 
@@ -108,8 +109,11 @@ theorem eq_iSup_singleton_inf_reflGen
 
 end SpecificationFunction
 
+/-- A pair of specification functions inducing a visibility axiom around arbitration. -/
 structure ConsistencyGuarantee where
+  /-- The filter applied before arbitration. -/
   before : SpecificationFunction (Tx := Tx)
+  /-- The filter applied after arbitration. -/
   after : SpecificationFunction (Tx := Tx)
 
 variable {h : History (Tx := Tx) (Var := Var)
@@ -118,14 +122,13 @@ variable {h : History (Tx := Tx) (Var := Var)
 /-- The two relation transformers induce an axiom satisfied by this execution. -/
 @[expose]
 def Satisfies (ae : AbstractExecution h)
-  (before after : RelationFunction (Tx := ↑h.transactions)) :=
+    (before after : RelationFunction (Tx := ↑h.transactions)) :=
   (before ae.vis) ∘ᵣ ae.ar ∘ᵣ (after ae.vis) ≤ ae.vis
 
 /-- The two relation transformers induce a co-axiom satisfied by this execution. -/
 @[expose]
 def Cosatisfies (ae : AbstractExecution h)
-  (before after : RelationFunction (Tx := ↑h.transactions)) :=
+    (before after : RelationFunction (Tx := ↑h.transactions)) :=
   ((after ae.vis) ∘ᵣ (ae.antiVis) ∘ᵣ (before ae.vis)) \ Eq ≤ ae.ar
-
 
 end AlgebraicLaws

@@ -28,33 +28,39 @@ variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 
 variable (h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val))
 
+/-- Every write-read edge connects distinct transactions and matches their read and write values. -/
 @[expose]
 def WrWellFormed (wr : Var → Rel h.transactions h.transactions) : Prop :=
   ∀ (reader writer : h.transactions) (x : Var),
     wr x writer reader →
       reader ≠ writer ∧ ∃ v, reader ∋[h] .read x v ∧ writer ∋[h] .write x v
 
+/-- Every recorded read has a source in the write-read relation. -/
 @[expose]
 def ReadHasSource (wr : Var → Rel h.transactions h.transactions) : Prop :=
-    ∀ (reader : h.transactions) (x: Var) (v : Val),
+    ∀ (reader : h.transactions) (x : Var) (v : Val),
       reader ∋[h] .read x v → ∃ writer : h.transactions, wr x writer reader
 
+/-- Each recorded read has at most one source writer for its variable. -/
 @[expose]
 def SingleWriterPerRead (wr : Var → Rel h.transactions h.transactions) : Prop :=
-  ∀ (reader writer writer' : h.transactions) (x: Var) (v: Val),
+  ∀ (reader writer writer' : h.transactions) (x : Var) (v : Val),
     reader ∋[h] .read x v → wr x writer reader → wr x writer' reader → writer = writer'
 
+/-- Write-write edges strictly and totally order the writers of each variable. -/
 @[expose]
 def WwStrictTotalOrderPerVariable (ww : Var → Rel h.transactions h.transactions) :=
   ∀ x : Var, IsStrictTotalOrder
       {writer : h.transactions | ∃ v : Val, writer ∋[h] .write x v}
       (fun s t => ww x s t)
 
+/-- The source of each write-write edge writes the variable. -/
 @[expose]
 def WwLhsIsWriter (ww : Var → Rel h.transactions h.transactions) :=
   ∀ (lhs rhs : h.transactions) (x : Var),
       ww x lhs rhs → ∃ v : Val, lhs ∋[h] .write x v
 
+/-- The target of each write-write edge writes the variable. -/
 @[expose]
 def WwRhsIsWriter (ww : Var → Rel h.transactions h.transactions) :=
   ∀ (lhs rhs : h.transactions) (x : Var),
@@ -147,7 +153,7 @@ theorem rw_is_irreflexive (x : Var) : Std.Irrefl (g.rw x) := by
 
 /-- An anti-dependency connects a reader of `x` to a writer of `x`. -/
 theorem rw_connects_reader_to_writer (x : Var) (reader writer : h.transactions) :
-  g.rw x reader writer →
+    g.rw x reader writer →
     (∃ v : Val, reader ∋[h] .read x v) ∧
     (∃ v : Val, writer ∋[h] .write x v) := by
   intro ⟨_, readsFromWriter, hWR, hWW⟩

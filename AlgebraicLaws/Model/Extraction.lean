@@ -47,10 +47,11 @@ def wr (x : Var) : Rel h.transactions h.transactions :=
     ae.IsLastPredecessorWith (target := reader) (maxPredecessor := writer)
       (fun writer => ae.IsVisibleWriter (reader := reader) (writer := writer) x)
 
-theorem wr_is_irreflexive : ∀ x: Var, Std.Irrefl (ae.wr x) := by
+/-- Extracted write-read edges are irreflexive, independently of last write wins. -/
+theorem wr_is_irreflexive : ∀ x : Var, Std.Irrefl (ae.wr x) := by
   intro x
   constructor
-  intro t ⟨_, ⟨ ⟨_, hVis⟩, _⟩⟩
+  intro t ⟨_, ⟨⟨_, hVis⟩, _⟩⟩
   simp only at hVis
   have ⟨hVisTT, _⟩ := hVis
   exact (vis_is_irreflexive ae).irrefl _ hVisTT
@@ -78,7 +79,7 @@ theorem wr_well_formed
 
 /-- Under last write wins, every recorded read has a write-read source. -/
 theorem wr_read_has_source :
-  (∀ (reader : h.transactions) (x : Var), ae.LastWriterWins reader x) →
+    (∀ (reader : h.transactions) (x : Var), ae.LastWriterWins reader x) →
     ReadHasSource h ae.wr := by
   intro hLastWriteWins reader x v hReadsV
   unfold wr
@@ -93,7 +94,7 @@ theorem wr_read_has_source :
 
 /-- Each read has at most one source, by uniqueness of the last visible writer. -/
 theorem wr_single_writer_per_read :
-  SingleWriterPerRead h ae.wr := by
+    SingleWriterPerRead h ae.wr := by
   unfold SingleWriterPerRead
   intro reader writer writer' x v _ hReadsFromWriter hReadsFromWriter'
   have ⟨_, hLastWriter⟩ := hReadsFromWriter
@@ -112,7 +113,7 @@ def ww (x : Var) : Rel h.transactions h.transactions :=
 
 /-- The write order is trichotomous on the writers of a fixed variable. -/
 theorem ww_is_trichotomous (x : Var) :
-  Std.Trichotomous (fun s t : {writer | ∃ v, writer ∋[h] .write x v} ↦ ae.ww x s t) := by
+    Std.Trichotomous (fun s t : {writer | ∃ v, writer ∋[h] .write x v} ↦ ae.ww x s t) := by
   constructor
   intro s t hNotWwST hNotWwTS
   apply Subtype.ext
@@ -130,21 +131,20 @@ theorem ww_is_trichotomous (x : Var) :
 
 /-- The write order is irreflexive on the writers of a fixed variable. -/
 theorem ww_is_irreflexive_over_writes (x : Var) :
-  Std.Irrefl (α := {writer | ∃ v, writer ∋[h] .write x v}) (fun s t ↦ ae.ww x s t) := by
+    Std.Irrefl (α := {writer | ∃ v, writer ∋[h] .write x v}) (fun s t ↦ ae.ww x s t) := by
   constructor
   intro s ⟨hArSS, _⟩
   exact ae.ar_total_order.toIrrefl.irrefl s hArSS
 
+/-- Extracted write-write edges are irreflexive on all participating transactions. -/
 theorem ww_is_irreflexive (x : Var) : Std.Irrefl (ae.ww x) := by
   constructor
   intro t ⟨hAr, _⟩
   exact (ae.ar_total_order.toIrrefl.irrefl _ hAr)
 
-
-
 /-- The write order is transitive on the writers of a fixed variable. -/
 theorem ww_is_transitive (x : Var) :
-  IsTrans {writer | ∃ v, writer ∋[h] .write x v} fun s t ↦ ae.ww x s t := by
+    IsTrans {writer | ∃ v, writer ∋[h] .write x v} fun s t ↦ ae.ww x s t := by
   constructor
   intro s t u hWwST hWwTU
   constructor
@@ -157,14 +157,14 @@ theorem ww_is_transitive (x : Var) :
 
 /-- The write order is a strict order on the writers of a fixed variable. -/
 theorem ww_is_strict_order (x : Var) :
-  IsStrictOrder {writer | ∃ v, writer ∋[h] .write x v} (fun s t ↦ ae.ww x s t) := by
+    IsStrictOrder {writer | ∃ v, writer ∋[h] .write x v} (fun s t ↦ ae.ww x s t) := by
   exact IsStrictOrder.mk
     (toIrrefl := ww_is_irreflexive_over_writes ae x)
     (toIsTrans := ww_is_transitive ae x)
 
 /-- The write order strictly and totally orders the writers of each variable. -/
 theorem ww_strict_total_order :
-  WwStrictTotalOrderPerVariable h ae.ww := by
+    WwStrictTotalOrderPerVariable h ae.ww := by
   intro x
   exact IsStrictTotalOrder.mk
     (toTrichotomous := ww_is_trichotomous ae x)

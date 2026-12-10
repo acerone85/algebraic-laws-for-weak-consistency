@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 0xCode ltd. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Andrea Cerone
+-/
+module
+
+public import AlgebraicLaws.Model.Histories
+public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Laws.Coaxioms
+public import AlgebraicLaws.Laws.Dependencies
+public import AlgebraicLaws.Laws.AbstractExecutions
+public import Mathlib.Tactic.GCongr
+
+set_option linter.style.header false
+
+/-!
+# Serializability
+
+The identity filters induce the serializability axiom. Its dependency-graph
+acyclicity criterion is derived using the algebraic laws in a calculational proof,
+with monotonicity steps handled by `gcongr`.
+-/
+
+attribute [local gcongr] Relation.TransGen.mono
+
+public section
+
+namespace AlgebraicLaws
+namespace Serializability
+
+universe u v w s
+
+variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+
+variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+
+variable {ae : AbstractExecution h}
+
+/-- The identity filter on the left of arbitration in the serializability axiom. -/
+def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
+
+/-- The identity filter on the right of arbitration in the serializability axiom. -/
+def after : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
+
+/-- The union of write-read, write-write, and read-write dependencies is acyclic
+under the serializability axiom. The calculation uses the algebraic laws and
+monotonicity, without additional causality or last-write-wins assumptions. -/
+theorem wr_sup_ww_sup_rw_is_acyclic (hSatisfies : Satisfies ae before after) :
+    let wr := ⨆ (x : Var), ae.wr x
+    let ww := ⨆ (x : Var), ae.ww x
+    let rw := ⨆ (x : Var), ae.rw x
+    (wr ⊔ ww ⊔ rw)⁺ ⊓ Eq ≤ ⊥ := by
+  intro wr ww rw
+  calc
+    _ = (wr ⊔ ww ⊔ rw)⁺ ⊓ Eq := rfl
+    _ ≤ (ae.vis ⊔ ww ⊔ rw)⁺ ⊓ Eq := by
+      gcongr
+      exact wr_iSup_le_vis ae
+    _ ≤ (ae.vis ⊔ ae.ar ⊔ rw)⁺ ⊓ Eq := by
+      gcongr
+      exact ww_iSup_le_ar ae
+    _ ≤ (ae.vis ⊔ ae.ar ⊔ (rw \ Eq))⁺ ⊓ Eq := by
+      rw [iSup_rw_sdiff_eq_self ae]
+    _ ≤ (ae.vis ⊔ ae.ar ⊔ (ae.antiVis \ Eq))⁺ ⊓ Eq := by
+      gcongr
+      exact rw_iSup_le_antivis ae
+    _ ≤ (ae.ar ⊔ ae.ar ⊔ (ae.antiVis \ Eq))⁺ ⊓ Eq := by
+      gcongr
+      exact ae.vis_in_ar
+    _ = (ae.ar ⊔ (ae.antiVis \ Eq))⁺ ⊓ Eq := by
+      congr
+      exact sup_idem _
+    _ = (ae.ar ⊔ ((ae.antiVis ∘ᵣ Eq) \ Eq))⁺ ⊓ Eq := by
+      rw [Relation.comp_eq]
+    _ = (ae.ar ⊔ (Eq ∘ᵣ ae.antiVis ∘ᵣ Eq) \ Eq)⁺ ⊓ Eq := by
+      rw [Relation.eq_comp]
+    _ = (ae.ar ⊔ (before ae.vis ∘ᵣ ae.antiVis ∘ᵣ after ae.vis) \ Eq)⁺ ⊓ Eq := by
+      rw [before, after]
+    _ ≤ (ae.ar ⊔ ae.ar)⁺ ⊓ Eq := by
+      gcongr
+      exact coaxiom _ ae before after hSatisfies
+    _ = (ae.ar)⁺ ⊓ Eq := by
+      rw [sup_idem]
+    _ ≤ ae.ar ⊓ Eq := by
+      gcongr
+      exact ar_trans_le_ar ae
+    _ ≤ ⊥ := by
+      exact ar_inf_eq_le_bot ae
+
+end Serializability
+end AlgebraicLaws

@@ -7,3 +7,4 @@ import AlgebraicLaws.Model.XSpecifications
 import AlgebraicLaws.Laws.Coaxioms
 import AlgebraicLaws.Laws.Dependencies
 import AlgebraicLaws.Laws.AbstractExecutions
+import AlgebraicLaws.ConsistencyModels.Serializability

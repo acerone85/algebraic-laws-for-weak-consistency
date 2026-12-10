@@ -28,8 +28,9 @@ abbrev RelationFunction {Tx : Type u} := Rel Tx Tx → Rel Tx Tx
 
 scoped infixr:80 " ∘ᵣ " => Relation.Comp
 
+/-- Reflexive closure preserves binary unions of relations. -/
 theorem reflGen_sup.{u} {α : Type u} (r₁ r₂ : Rel α α) :
-  Relation.ReflGen (r₁ ⊔ r₂) =
+    Relation.ReflGen (r₁ ⊔ r₂) =
     (Relation.ReflGen r₁) ⊔ (Relation.ReflGen r₂) := by
   ext x y
   constructor
@@ -95,7 +96,7 @@ theorem diagonal_bot : [fun _ : α => False]ᵣ = ⊥ := by
 
 /-- A diagonal test on the source leaves a relation unchanged when every source satisfies it. -/
 theorem diagonalTest_comp_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y : α, r x y → p x) :
-  [p]ᵣ ∘ᵣ r = r := by
+    [p]ᵣ ∘ᵣ r = r := by
   ext x y
   constructor
   · intro hComp
@@ -106,22 +107,25 @@ theorem diagonalTest_comp_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y
     have hPX : p x := h x y hRXY
     exists x
 
+/-- A source selected by a diagonal test satisfies its predicate. -/
 theorem of_diagonalTest_comp (p : α → Prop) :
-  ∀ (r : Rel α α) (x y : α), ([p]ᵣ ∘ᵣ r) x y → p x := by
+    ∀ (r : Rel α α) (x y : α), ([p]ᵣ ∘ᵣ r) x y → p x := by
   intro r x y ⟨z, ⟨⟨_, hP⟩, _⟩⟩
   exact hP
 
+/-- A target selected by a diagonal test satisfies its predicate. -/
 theorem of_comp_diagonalTest (p : α → Prop) :
-  ∀ (r: Rel α α) (x y : α), (r ∘ᵣ [p]ᵣ) x y → p y := by
+    ∀ (r : Rel α α) (x y : α), (r ∘ᵣ [p]ᵣ) x y → p y := by
   intro r x y ⟨z, ⟨_, ⟨hEq, hP⟩⟩⟩
-  rw[←hEq]
+  rw [← hEq]
   exact hP
 
+/-- A target test commutes with subtraction of another relation. -/
 theorem comp_diagonalTest_sdiff_eq_sdiff_comp_diagonalTest (r₁ r₂ : Rel α α) (p : α → Prop) :
-  (r₁ ∘ᵣ [p]ᵣ) \ r₂ = (r₁ \ r₂) ∘ᵣ [p]ᵣ := by
+    (r₁ ∘ᵣ [p]ᵣ) \ r₂ = (r₁ \ r₂) ∘ᵣ [p]ᵣ := by
   ext x y
   constructor
-  · intro ⟨⟨z, ⟨hR1,hDiagonalP⟩⟩, hNotR2⟩
+  · intro ⟨⟨z, ⟨hR1, hDiagonalP⟩⟩, hNotR2⟩
     have ⟨hEq, hP⟩ := hDiagonalP
     exists z
     constructor
@@ -137,8 +141,9 @@ theorem comp_diagonalTest_sdiff_eq_sdiff_comp_diagonalTest (r₁ r₂ : Rel α �
       rw [← hEq]
       exact hNotR2
 
+/-- A source test commutes with subtraction of another relation. -/
 theorem diagonalTest_comp_sdiff_eq_sdiff_diagonalTest_comp (r₁ r₂ : Rel α α) (p : α → Prop) :
-  ([p]ᵣ ∘ᵣ r₁) \ r₂ = [p]ᵣ ∘ᵣ (r₁ \ r₂) := by
+    ([p]ᵣ ∘ᵣ r₁) \ r₂ = [p]ᵣ ∘ᵣ (r₁ \ r₂) := by
   ext x y
   constructor
   · intro ⟨⟨z, ⟨hP, hR1⟩⟩, hNotR2⟩
@@ -159,7 +164,7 @@ theorem diagonalTest_comp_sdiff_eq_sdiff_diagonalTest_comp (r₁ r₂ : Rel α �
 
 /-- A diagonal test on the target leaves a relation unchanged when every target satisfies it. -/
 theorem comp_diagonalTest_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y : α, r x y → p y) :
-  r ∘ᵣ [p]ᵣ = r := by
+    r ∘ᵣ [p]ᵣ = r := by
   ext x y
   constructor
   · intro ⟨z, ⟨hRXZ, ⟨hEqZY, hPY⟩⟩⟩
@@ -175,7 +180,7 @@ theorem comp_diagonalTest_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y
 
 /-- Removing identity edges from an irreflexive relation leaves it unchanged. -/
 theorem sdiff_eq_self_of_irrefl (r : Rel α α) (hIrrefl : Std.Irrefl r) :
-  r \ Eq = r := by
+    r \ Eq = r := by
   ext x y
   constructor
   · intro ⟨hR, _⟩
@@ -188,8 +193,9 @@ theorem sdiff_eq_self_of_irrefl (r : Rel α α) (hIrrefl : Std.Irrefl r) :
       nth_rw 2 [hEq] at hNotRXX
       exact hNotRXX hR
 
+/-- Composition distributes over a union in its right operand. -/
 theorem comp_sup (r₁ r₂ r₃ : Rel α α) :
-  r₁ ∘ᵣ (r₂ ⊔ r₃) = (r₁ ∘ᵣ r₂) ⊔ (r₁ ∘ᵣ r₃) := by
+    r₁ ∘ᵣ (r₂ ⊔ r₃) = (r₁ ∘ᵣ r₂) ⊔ (r₁ ∘ᵣ r₃) := by
   ext x y
   constructor
   · intro ⟨z, ⟨hR1XZ, hR2CupR3ZY⟩⟩
@@ -211,8 +217,9 @@ theorem comp_sup (r₁ r₂ r₃ : Rel α α) :
       · right
         exact hR3
 
+/-- Composition distributes over a union in its left operand. -/
 theorem sup_comp (r₁ r₂ r₃ : Rel α α) :
-  (r₁ ⊔ r₂) ∘ᵣ r₃ = (r₁ ∘ᵣ r₃) ⊔ (r₂ ∘ᵣ r₃) := by
+    (r₁ ⊔ r₂) ∘ᵣ r₃ = (r₁ ∘ᵣ r₃) ⊔ (r₂ ∘ᵣ r₃) := by
   ext x y
   constructor
   · intro ⟨z, ⟨hR1SupR2, hR3⟩⟩
@@ -222,7 +229,7 @@ theorem sup_comp (r₁ r₂ r₃ : Rel α α) :
     · right
       exists z
   · intro hSup
-    rcases hSup with ⟨z, ⟨ hR1, hR3⟩⟩ |⟨ z, ⟨ hR2, hR3⟩ ⟩
+    rcases hSup with ⟨z, ⟨hR1, hR3⟩⟩ | ⟨z, ⟨hR2, hR3⟩⟩
     · exists z
       constructor
       · left
@@ -234,18 +241,21 @@ theorem sup_comp (r₁ r₂ r₃ : Rel α α) :
         exact hR2
       · exact hR3
 
+/-- Composition with an intersection is contained in the intersection of the compositions. -/
 theorem comp_inf_le (r₁ r₂ r₃ : Rel α α) :
-  r₁ ∘ᵣ (r₂ ⊓ r₃) ≤ (r₁ ∘ᵣ r₂) ⊓ (r₁ ∘ᵣ r₃) := by
+    r₁ ∘ᵣ (r₂ ⊓ r₃) ≤ (r₁ ∘ᵣ r₂) ⊓ (r₁ ∘ᵣ r₃) := by
   intro x y ⟨z, ⟨hR1, ⟨hR2, hR3⟩⟩⟩
   constructor <;> exists z
 
+/-- An intersection followed by composition is contained in both compositions. -/
 theorem inf_comp_le (r₁ r₂ r₃ : Rel α α) :
-  (r₁ ⊓ r₂) ∘ᵣ r₃ ≤ (r₁ ∘ᵣ r₃) ⊓ (r₂ ∘ᵣ r₃) := by
+    (r₁ ⊓ r₂) ∘ᵣ r₃ ≤ (r₁ ∘ᵣ r₃) ⊓ (r₂ ∘ᵣ r₃) := by
   intro x y ⟨z, ⟨⟨hR1, hR2⟩, hR3⟩⟩
   constructor <;> exists z
 
 scoped postfix:max "ᵀ" => flip
 
+/-- A diagonal test is equal to its converse. -/
 theorem diagonalTest_eq_diagonalTest_flip (p : α → Prop) : [p]ᵣ = [p]ᵣᵀ := by
   ext x y
   constructor
@@ -262,12 +272,14 @@ theorem diagonalTest_eq_diagonalTest_flip (p : α → Prop) : [p]ᵣ = [p]ᵣᵀ
     · rw [← hEq]
       exact hP
 
+/-- Every diagonal test is contained in the identity relation. -/
 theorem diagonalTest_le_Eq (p : α → Prop) : [p]ᵣ ≤ Eq := by
   intro x y ⟨hEq, _⟩
   exact hEq
 
+/-- Testing a conjunction is equivalent to composing the two diagonal tests. -/
 theorem diagonalTest_inf_eq_comp (p q : α → Prop) :
-  [p ⊓ q]ᵣ = [p]ᵣ ∘ᵣ [q]ᵣ := by
+    [p ⊓ q]ᵣ = [p]ᵣ ∘ᵣ [q]ᵣ := by
   ext x y
   constructor
   · intro ⟨hEq, ⟨hP, hQ⟩⟩
@@ -276,7 +288,7 @@ theorem diagonalTest_inf_eq_comp (p q : α → Prop) :
     · exact And.intro hEq hP
     · rw [← hEq]
       exact And.intro rfl hQ
-  · intro ⟨z, ⟨⟨hEqXZ, hP⟩ , ⟨hEqYZ, hQ⟩⟩⟩
+  · intro ⟨z, ⟨⟨hEqXZ, hP⟩, ⟨hEqYZ, hQ⟩⟩⟩
     rw [← hEqYZ]
     constructor
     · exact hEqXZ
@@ -285,8 +297,9 @@ theorem diagonalTest_inf_eq_comp (p q : α → Prop) :
       · rw [hEqXZ]
         exact hQ
 
+/-- A target test commutes with intersection with another relation. -/
 theorem comp_diagonalTest_inf_eq_inf_comp_diagonalTest (r₁ r₂ : Rel α α) (p : α → Prop) :
-  (r₁ ∘ᵣ [p]ᵣ) ⊓ r₂ = (r₁ ⊓ r₂) ∘ᵣ [p]ᵣ := by
+    (r₁ ∘ᵣ [p]ᵣ) ⊓ r₂ = (r₁ ⊓ r₂) ∘ᵣ [p]ᵣ := by
   ext x y
   constructor
   · intro ⟨⟨z, ⟨hR1, ⟨hEq, hP⟩⟩⟩, hR2⟩
@@ -302,8 +315,9 @@ theorem comp_diagonalTest_inf_eq_inf_comp_diagonalTest (r₁ r₂ : Rel α α) (
     · rw [← hEq]
       exact hR2
 
+/-- A source test commutes with intersection with another relation. -/
 theorem diagonalTest_comp_inf_eq_diagonalTest_inf_comp (r₁ r₂ : Rel α α) (p : α → Prop) :
-  ([p]ᵣ ∘ᵣ r₁) ⊓ r₂ = [p]ᵣ ∘ᵣ (r₁ ⊓ r₂) := by
+    ([p]ᵣ ∘ᵣ r₁) ⊓ r₂ = [p]ᵣ ∘ᵣ (r₁ ⊓ r₂) := by
   ext x y
   constructor
   · intro ⟨⟨z, ⟨⟨hEq, hP⟩, hR1⟩⟩, hR2⟩
@@ -312,12 +326,13 @@ theorem diagonalTest_comp_inf_eq_diagonalTest_inf_comp (r₁ r₂ : Rel α α) (
       · exact And.intro rfl hP
       · rw [← hEq] at hR1
         exact And.intro hR1 hR2
-  · intro ⟨z,⟨⟨hEq, hP⟩, ⟨hR1, hR2⟩⟩⟩
+  · intro ⟨z, ⟨⟨hEq, hP⟩, ⟨hR1, hR2⟩⟩⟩
     constructor
     · exists z
     · rw [hEq]
       exact hR2
 
+/-- Taking the converse commutes with taking the complement of a relation. -/
 theorem compl_flip_eq_flip_compl (r : Rel α α) : (rᶜ)ᵀ = (rᵀ)ᶜ := by
   ext x y
   constructor

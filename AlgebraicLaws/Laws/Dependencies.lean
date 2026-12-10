@@ -13,6 +13,13 @@ public import AlgebraicLaws.Model.Extraction
 
 set_option linter.style.header false
 
+/-!
+# Dependency laws
+
+Endpoint tests and identity-edge removal for extracted WR, WW, and RW
+relations, together with a relational characterization of anti-dependencies.
+-/
+
 public section
 
 namespace AlgebraicLaws
@@ -23,17 +30,16 @@ variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 
 variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
 
-
 /-- Removing identity edges leaves the write-read relation for each variable unchanged. -/
 theorem wr_sdiff_eq_self (ae : AbstractExecution h) :
-  ∀ x : Var, ae.wr x \ Eq = ae.wr x := by
+    ∀ x : Var, ae.wr x \ Eq = ae.wr x := by
   intro x
   exact sdiff_eq_self_of_irrefl _ (AbstractExecution.wr_is_irreflexive ae x)
 
 /-- Removing identity edges leaves the union of all write-read relations unchanged. -/
 theorem iSup_wr_sdiff_eq_self (ae : AbstractExecution h) :
-  let wr := ⨆ (x : Var), ae.wr x
-  wr \ Eq = wr := by
+    let wr := ⨆ (x : Var), ae.wr x
+    wr \ Eq = wr := by
   simp only
   rw [iSup_sdiff_eq]
   simp [wr_sdiff_eq_self _ _]
@@ -66,14 +72,16 @@ theorem write_comp_wr_comp_read_eq_wr (ae : AbstractExecution h) :
   intro x
   rw [wr_comp_read_eq_wr ae x, write_comp_wr_eq_wr ae x]
 
+/-- Removing identity edges leaves each write-write relation unchanged. -/
 theorem ww_sdiff_eq_self (ae : AbstractExecution h) :
-  ∀ x: Var, ae.ww x \ Eq = ae.ww x := by
+    ∀ x : Var, ae.ww x \ Eq = ae.ww x := by
   intro x
   exact sdiff_eq_self_of_irrefl _ (AbstractExecution.ww_is_irreflexive ae x)
 
+/-- Removing identity edges leaves the union of all write-write relations unchanged. -/
 theorem iSup_ww_sdiff_eq_self (ae : AbstractExecution h) :
-  let ww := ⨆ (x: Var), ae.ww x
-  ww \ Eq = ww := by
+    let ww := ⨆ (x : Var), ae.ww x
+    ww \ Eq = ww := by
   simp only
   rw [iSup_sdiff_eq]
   simp [ww_sdiff_eq_self]
@@ -104,21 +112,32 @@ theorem write_comp_ww_comp_write_eq_ww (ae : AbstractExecution h) :
   intro x
   rw [ww_comp_write_eq_ww ae x, write_comp_ww_eq_ww ae x]
 
+/-- Removing identity edges leaves each read-write anti-dependency relation unchanged. -/
 theorem rw_sdiff_eq_self (ae : AbstractExecution h) :
-  ∀ x : Var, ae.rw x \ Eq = ae.rw x := by
+    ∀ x : Var, ae.rw x \ Eq = ae.rw x := by
   intro x
   ext reader writer
   constructor
   · intro ⟨hRw, _⟩
     exact hRw
   · intro hRw
-    have ⟨hNeq,_⟩ := hRw
+    have ⟨hNeq, _⟩ := hRw
     constructor
     · exact hRw
     · exact hNeq
 
+/-- Removing identity edges leaves the union of all read-write anti-dependencies unchanged. -/
+theorem iSup_rw_sdiff_eq_self (ae : AbstractExecution h) :
+    let rw := ⨆ (x : Var), ae.rw x
+    rw \ Eq = rw := by
+  simp only
+  rw [iSup_sdiff_eq]
+  simp [rw_sdiff_eq_self]
+
+/-- Anti-dependencies are converse write-read edges followed by write-write edges,
+excluding identity. -/
 theorem rw_eq_wr_inv_comp_ww_sdiff_eq (ae : AbstractExecution h) :
-  ∀ x: Var, ae.rw x = ((ae.wr x)ᵀ ∘ᵣ ae.ww x) \ Eq := by
+    ∀ x : Var, ae.rw x = ((ae.wr x)ᵀ ∘ᵣ ae.ww x) \ Eq := by
   intro x
   ext reader writer
   constructor
