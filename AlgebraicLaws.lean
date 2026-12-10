@@ -8,3 +8,4 @@ import AlgebraicLaws.Laws.Coaxioms
 import AlgebraicLaws.Laws.Dependencies
 import AlgebraicLaws.Laws.AbstractExecutions
 import AlgebraicLaws.ConsistencyModels.Serializability
+import AlgebraicLaws.ConsistencyModels.SnapshotIsolation

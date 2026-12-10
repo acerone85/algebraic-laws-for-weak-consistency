@@ -184,4 +184,16 @@ theorem ar_inf_eq_le_bot (ae : AbstractExecution h) : ae.ar ⊓ Eq ≤ ⊥ := by
   rw [hEq] at hAr
   exact ae.ar_total_order.irrefl _ hAr
 
+theorem vis_sdiff_eq_self (ae : AbstractExecution h) : ae.vis \ Eq = ae.vis := by
+  ext s t
+  constructor
+  · intro ⟨hVis, _⟩
+    exact hVis
+  · intro hVis
+    constructor
+    · exact hVis
+    · intro hEq
+      rw [hEq] at hVis
+      exact (AbstractExecution.vis_is_irreflexive ae).irrefl _ hVis
+
 end AlgebraicLaws

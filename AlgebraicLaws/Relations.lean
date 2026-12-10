@@ -9,6 +9,8 @@ public import Mathlib.Basic.Rel
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Lattice
 public import Mathlib.Tactic.NthRewrite
+public import Mathlib.Tactic.GCongr
+
 
 set_option linter.style.header false
 
@@ -340,6 +342,56 @@ theorem compl_flip_eq_flip_compl (r : Rel α α) : (rᶜ)ᵀ = (rᵀ)ᶜ := by
     exact hNotRXY hRYX
   · intro hNotRYX hRXY
     exact hNotRYX hRXY
+
+/-- Removing identity edges gives the same relation before and after reflexive closure. -/
+theorem sdiff_eq_reflGen_sdiff_eq (r : Rel α α) :
+    r \ Eq = (Relation.ReflGen r) \ Eq := by
+  ext x y
+  constructor
+  · intro ⟨hR, hNeq⟩
+    constructor
+    · apply (Relation.reflGen_iff r _ _).mpr
+      right
+      exact hR
+    · exact hNeq
+  · intro ⟨hReflGen, hNeq⟩
+    rcases (Relation.reflGen_iff r _ _).mp hReflGen with hEq | hR
+    · rw [hEq] at hNeq
+      exact False.elim (hNeq rfl)
+    · exact And.intro hR hNeq
+
+@[gcongr]
+theorem comp_mono
+    {r r' : Rel α β} {s s' : Rel β γ}
+    (hr : r ≤ r') (hs : s ≤ s') :
+    r ∘ᵣ s ≤ r' ∘ᵣ s' := by
+    intro x y ⟨z, ⟨hR, hS⟩⟩
+    exists z
+    exact And.intro (hr x z hR)  (hs z y hS)
+
+theorem inf_eq_le_bot_to_sdiff_eq_self (r : Rel α α) :
+  r ⊓ Eq ≤ ⊥ ↔ r \ Eq = r := by
+  constructor
+  · intro h
+    ext x y
+    constructor
+    · intro ⟨hR, _⟩
+      exact hR
+    · intro hR
+      constructor
+      · exact hR
+      · intro hEq
+        exact h x y (And.intro hR hEq)
+  · intro hRSdiffEq x y ⟨hR, hEq⟩
+    rw [← hRSdiffEq] at hR
+    have ⟨_, hNeq⟩ := hR
+    exact hNeq hEq
+
+theorem reflGen_eq_eq_sup (r : Rel α α) :
+    Relation.ReflGen r = Eq ⊔ r := by
+  ext x y
+  simp only [Relation.reflGen_iff, Pi.sup_apply, eq_comm]
+  rfl
 
 scoped postfix:max "⁺" => Relation.TransGen
 
