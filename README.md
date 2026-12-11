@@ -44,7 +44,11 @@ X-specifications as sets of guarantees, induced history-level consistency models
 | [`Dependencies`](AlgebraicLaws/Laws/Dependencies.lean) | Figure 3(b), endpoint-test laws for WR/WW/RW, and the relational characterization of RW. |
 | [`Abstract-execution laws`](AlgebraicLaws/Laws/AbstractExecutions.lean) | Figure 3(c): dependency inclusions, transitive closures, anti-visibility, and arbitration constraints. |
 | [`Serializability`](AlgebraicLaws/ConsistencyModels/Serializability.lean) | Identity filters and a calculational proof of dependency-graph acyclicity under their axiom. |
-| [`SnapshotIsolation`](AlgebraicLaws/ConsistencyModels/SnapshotIsolation.lean) | CP and UA filters, their algebraic consequences, and the SI dependency-cycle theorem underlying Fekete's robustness criterion. |
+| [`ConsistentPrefix`](AlgebraicLaws/ConsistencyModels/ConsistentPrefix.lean) | CP relation transformers, the specification-function law for the after-filter, and axiom/co-axiom consequences. |
+| [`UpdateAtomic`](AlgebraicLaws/ConsistencyModels/UpdateAtomic.lean) | Shared UA relation transformers and the consequence that every WW dependency is visible. |
+| [`SnapshotIsolation`](AlgebraicLaws/ConsistencyModels/SnapshotIsolation.lean) | The shared CP and UA axioms and the SI dependency-cycle theorem underlying Fekete's robustness criterion. |
+
+The `ParallelSnapshotIsolation` module is currently a skeleton for the next model-specific development.
 
 Dependencies flow from general relation infrastructure to model definitions and then to algebraic laws: `Relations → Model → Laws → ConsistencyModels`. The relation module has no dependency on the execution models. [`AlgebraicLaws.lean`](AlgebraicLaws.lean) is the umbrella import.
 

@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 0xCode ltd. All rights reserved.
+Released under MIT license as described in the file LICENSE.
+Authors: Andrea Cerone
+-/
+module
+
+public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Laws.Coaxioms
+public import AlgebraicLaws.Laws.AbstractExecutions
+public import Mathlib.Tactic.GCongr
+
+set_option linter.style.header false
+
+/-!
+# Consistent prefix
+
+The relation transformers for the consistent-prefix (CP) axiom, the
+specification-function law for its after-filter, and the induced axiom and
+co-axiom inequalities. These results are used by snapshot isolation.
+-/
+
+public section
+
+namespace AlgebraicLaws
+namespace ConsistentPrefix
+
+universe u v w s
+
+variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+
+variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+
+variable {ae : AbstractExecution h}
+
+/-- The identity filter before arbitration in the consistent-prefix axiom. -/
+def cp_before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
+
+/-- The visibility filter after arbitration in the consistent-prefix axiom, excluding identity. -/
+def cp_after : RelationFunction (Tx := h.transactions) := fun r ↦ r \ Eq
+
+/-- Removing identity edges is a specification function. -/
+theorem after_isSpecificationFunction :
+    IsSpecificationFunction (Tx := h.transactions) cp_after := by
+  intro r
+  unfold cp_after
+  calc
+    r \ Eq = Relation.ReflGen r \ Eq :=
+      sdiff_eq_reflGen_sdiff_eq r
+    _ = (⊤ ⊓ Relation.ReflGen r) \ Eq := by
+      rw [top_inf_eq]
+    _ = (⊤ \ Eq) ⊓ Relation.ReflGen r := by
+      rw [sdiff_inf_right_comm]
+
+/-- Consistent prefix closes visibility under preceding arbitration edges. -/
+theorem cp_axiom (hSatisfies : Satisfies ae cp_before cp_after) :
+    ae.ar ∘ᵣ ae.vis ≤ ae.vis := by
+  unfold Satisfies cp_before cp_after at hSatisfies
+  calc
+    _ = ae.ar ∘ᵣ ae.vis := rfl
+    _ = ae.ar ∘ᵣ (ae.vis \ Eq) := by
+      rw [vis_sdiff_eq_self]
+    _ = Eq ∘ᵣ ae.ar ∘ᵣ (ae.vis \ Eq) := by
+      rw [Relation.eq_comp]
+    _ ≤ ae.vis := by
+      exact hSatisfies
+
+/-- A visibility edge followed by an anti-dependency is an arbitration edge under CP.
+
+The identity exclusion from the general co-axiom is unnecessary here:
+`VIS ∘ᵣ antiVIS` is already irreflexive. -/
+theorem cp_coaxiom (hSatisfies : Satisfies ae cp_before cp_after) :
+    let rw := ⨆ x : Var, ae.rw x
+    (ae.vis ∘ᵣ rw) ≤ ae.ar := by
+  intro rw
+  have hCoaxiom := coaxiom h ae cp_before cp_after hSatisfies
+  unfold Cosatisfies cp_before cp_after at hCoaxiom
+  calc
+    _ = (ae.vis ∘ᵣ rw) := rfl
+    _ ≤ (ae.vis ∘ᵣ ae.antiVis) := by
+      gcongr
+      exact rw_iSup_le_antivis ae
+    _ = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
+      symm
+      apply (inf_eq_le_bot_to_sdiff_eq_self _).mp
+      exact vis_comp_antivis_irrefl ae
+    _ = ((ae.vis \ Eq) ∘ᵣ ae.antiVis) \ Eq := by
+      congr
+      rw [vis_sdiff_eq_self]
+    _ = ((ae.vis \ Eq) ∘ᵣ ae.antiVis ∘ᵣ Eq) \ Eq := by
+      rw [Relation.comp_eq]
+    _ ≤ ae.ar := by exact hCoaxiom
+
+end ConsistentPrefix
+end AlgebraicLaws
