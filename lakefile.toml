@@ -4,6 +4,7 @@ keywords = ["math"]
 defaultTargets = ["AlgebraicLaws"]
 
 [leanOptions]
+linter.style.longLine.maxLineLength = 120
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
 relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true

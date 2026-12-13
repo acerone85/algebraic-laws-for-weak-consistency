@@ -16,9 +16,8 @@ set_option linter.style.header false
 /-!
 # Parallel snapshot isolation
 
-This module will develop parallel snapshot isolation from causality and the
-per-variable update-atomicity guarantees, and derive its dependency-graph
-conditions using the algebraic laws.
+Parallel snapshot isolation's causality and per-variable update-atomicity
+constraints. Dependency-graph conditions will be derived using the algebraic laws.
 -/
 
 public section
@@ -35,6 +34,13 @@ variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
 variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
 
 variable {ae : AbstractExecution h}
+
+/-- The causality and update-atomicity constraints of parallel snapshot isolation.
+
+LWW remains a separate validity requirement on the abstract execution. -/
+def PSI (ae : AbstractExecution h) :=
+  ae.IsCausal ∧ ∀ x : Var, Satisfies ae (ua_before x) (ua_after x)
+
 
 end ParallelSnapshotIsolation
 end AlgebraicLaws

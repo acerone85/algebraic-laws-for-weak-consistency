@@ -393,6 +393,29 @@ theorem reflGen_eq_eq_sup (r : Rel α α) :
   simp only [Relation.reflGen_iff, Pi.sup_apply, eq_comm]
   rfl
 
+theorem diagonal_idem (p : α → Prop) :
+  [p]ᵣ ∘ᵣ [p]ᵣ = [p]ᵣ := by
+  ext x y
+  constructor
+  · intro ⟨z, ⟨hPXZ, hPZY⟩⟩
+    rw [And.left hPXZ]
+    exact hPZY
+  · intro hPXY
+    exists y
+    have hPY := And.right hPXY
+    rw [And.left hPXY] at hPY
+    apply And.intro hPXY
+    exact And.intro rfl hPY
+
+theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
+  [p]ᵣ ∘ᵣ r ≤ r := by
+  calc
+    _ = [p]ᵣ ∘ᵣ r := rfl
+    _ ≤ Eq ∘ᵣ r := by
+      gcongr
+      exact diagonalTest_le_Eq p
+    _ ≤ r := by rw[Relation.eq_comp]
+
 scoped postfix:max "⁺" => Relation.TransGen
 
 end AlgebraicLaws

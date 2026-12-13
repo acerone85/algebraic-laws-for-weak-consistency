@@ -115,4 +115,25 @@ theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
   · exact hArT'T
   · exact hArTT'
 
+theorem diagonal_comp_antivis_comp_diagonal_le_vis
+    {h : History (Tx := Tx) (Var := Var) (Val := Val) (Session := Session)}
+    (ae : AbstractExecution h) (p : h.transactions → Prop)
+    (hSatisfies : Satisfies ae (fun _ ↦ [p]ᵣ) (fun _ ↦ [p]ᵣ)) :
+    ([p]ᵣ ∘ᵣ ae.antiVis ∘ᵣ [p]ᵣ) \ Eq ≤ ae.vis := by
+    intro s t hAxiom
+    have ⟨⟨s', ⟨hAfter, ⟨t', ⟨ hAntiVis, hBefore⟩⟩⟩⟩, hNeq⟩ := hAxiom
+    have ⟨hEqSS', _⟩ := hAfter
+    have ⟨hEqTT', _⟩ := hBefore
+    have hAtST := coaxiom _ ae _ _ hSatisfies _ _ hAxiom
+    apply hSatisfies
+    dsimp only
+    rw [← hEqSS'] at hAfter
+    rw [hEqTT'] at hBefore
+    exists s
+    apply And.intro hAfter
+    exists t
+
+
+
+
 end AlgebraicLaws

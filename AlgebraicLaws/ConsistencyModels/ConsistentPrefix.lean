@@ -91,5 +91,34 @@ theorem cp_coaxiom (hSatisfies : Satisfies ae cp_before cp_after) :
       rw [Relation.comp_eq]
     _ ≤ ae.ar := by exact hCoaxiom
 
+/-- Consistent prefix makes visibility closed under composition. -/
+theorem cp_vis_vis_le_vis (hSatisfies : Satisfies ae cp_before cp_after) :
+    ae.vis ∘ᵣ ae.vis ≤ ae.vis := by
+  calc
+    _ = ae.vis ∘ᵣ ae.vis := rfl
+    _ ≤ ae.ar ∘ᵣ ae.vis := by
+      gcongr
+      exact ae.vis_in_ar
+    _ ≤ ae.vis := by exact cp_axiom hSatisfies
+
+/-- Under consistent prefix, every nonempty visibility path is a visibility edge. -/
+theorem cp_vis_trans (hSatisfies : Satisfies ae cp_before cp_after) :
+    ae.vis⁺ ≤ ae.vis := by
+  intro x y hVisTrans
+  induction hVisTrans with
+  | single hVis => exact hVis
+  | @tail z w _ hVisZW hVisXZ =>
+      apply cp_vis_vis_le_vis hSatisfies
+      exists z
+
+/-- Every abstract execution satisfying the consistent-prefix axiom is causal. -/
+theorem cp_IsCausal (hSatisfies : Satisfies ae cp_before cp_after) :
+    ae.IsCausal := by
+  unfold AbstractExecution.IsCausal
+  constructor
+  intro s t' t hVisST' hVisT'S
+  apply cp_vis_vis_le_vis hSatisfies
+  exists t'
+
 end ConsistentPrefix
 end AlgebraicLaws

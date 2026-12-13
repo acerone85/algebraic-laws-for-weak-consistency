@@ -196,4 +196,35 @@ theorem vis_sdiff_eq_self (ae : AbstractExecution h) : ae.vis \ Eq = ae.vis := b
       rw [hEq] at hVis
       exact (AbstractExecution.vis_is_irreflexive ae).irrefl _ hVis
 
+theorem write_comp_ar_comp_write_eq_ww
+    (ae : AbstractExecution h) (x : Var) :
+    [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
+    ext s t
+    constructor
+    · intro ⟨s', ⟨hWritesS, ⟨t', ⟨hArS'T', hWritesT⟩⟩⟩⟩
+      unfold AbstractExecution.ww
+      rw [← And.left hWritesS] at hArS'T'
+      rw [And.left hWritesT] at hArS'T'
+      apply And.intro hArS'T'
+      constructor
+      · exact hWritesS.right
+      · rw [And.left hWritesT] at hWritesT
+        exact hWritesT.right
+    · intro ⟨ hAr, ⟨hWritesS, hWritesT⟩⟩
+      exists s
+      apply And.intro (And.intro rfl hWritesS)
+      exists t
+
+theorem ww_comp_ww_le_ww (ae : AbstractExecution h) (x : Var) :
+  ae.ww x ∘ᵣ ae.ww x ≤ ae.ww x := by
+  intro s t ⟨u, ⟨hWwSU, hWwUT⟩⟩
+  have hWritesS := AbstractExecution.ww_lhs_is_writer _ _ _ _ hWwSU
+  have hWritesU := AbstractExecution.ww_rhs_is_writer _ _ _ _ hWwSU
+  have hWritesT := AbstractExecution.ww_rhs_is_writer _ _ _ _ hWwUT
+  apply (AbstractExecution.ww_is_transitive ae x).trans
+    ⟨s, hWritesS⟩ ⟨u, hWritesU⟩ ⟨t, hWritesT⟩
+  · exact hWwSU
+  · exact hWwUT
+
+
 end AlgebraicLaws
