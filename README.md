@@ -12,7 +12,7 @@ Most of the work in this repository is done manually, including developing the d
 
 The formalization currently includes:
 
-- General relation infrastructure: composition, diagonal tests, reflexive closure, distribution over unions, and composition/intersection inclusions.
+- General relation infrastructure: composition, diagonal tests, reflexive and transitive closures, distribution over unions, composition/intersection inclusions, and closure unfolding and sliding identities.
 - Finite histories with transaction identities, observable reads and writes, and session orders.
 - Abstract executions with visibility and strict total arbitration, together with causality and last write wins (LWW) predicates.
 - Greatest arbitration predecessors satisfying a predicate, their uniqueness, and a characterization by an `Option`-valued selection function.
@@ -25,6 +25,7 @@ The formalization currently includes:
 - A calculational proof that the union of WR, WW, and RW is acyclic under the serializability axiom, using the algebraic laws and `gcongr` for monotonicity steps.
 - Snapshot isolation's consistent-prefix (CP) and update-atomicity (UA) relation transformers, the specification-function law for the CP after-filter, and the consequences `AR ; VIS ≤ VIS`, `VIS ; RW ≤ AR`, and `WW ≤ VIS`.
 - A calculational proof of the SI dependency-cycle condition underlying Fekete's robustness criterion: `((WR ⊔ WW) ; RW?)⁺ ∩ Id = ∅`. Here the dependency relations are unions over variables. This execution-level theorem says every dependency cycle has two consecutive RW edges; a program-level robustness theorem remains future work.
+- Parallel snapshot isolation (PSI) constraints combining causality and per-variable UA. A calculational proof places the paper's guarded criterion relation `A⁺ ∪ ⋃ₓ ([Writes x] ; A* ; RW(x))⁺` inside arbitration, where `A = WR ∪ WW`, and derives that it has no identity edges. The closure is taken separately for each object before the union. This establishes execution-level soundness of the guarded condition; graph-to-execution completeness remains future work.
 
 Assumptions are explicit in the theorem statements. Within Figure 3, causality is needed for (c.4), (c.8), and (c.9). None of the laws needs an explicit LWW hypothesis with the current dependency definitions: WR already selects the last visible writer. LWW is required when constructing a well-formed dependency graph, to guarantee read-source existence and agreement between read and written values. This distinction does not establish independence from conflict resolution, since last-writer maximality is built into WR.
 
@@ -45,10 +46,9 @@ X-specifications as sets of guarantees, induced history-level consistency models
 | [`Abstract-execution laws`](AlgebraicLaws/Laws/AbstractExecutions.lean) | Figure 3(c): dependency inclusions, transitive closures, anti-visibility, and arbitration constraints. |
 | [`Serializability`](AlgebraicLaws/ConsistencyModels/Serializability.lean) | Identity filters and a calculational proof of dependency-graph acyclicity under their axiom. |
 | [`ConsistentPrefix`](AlgebraicLaws/ConsistencyModels/ConsistentPrefix.lean) | CP relation transformers, the specification-function law for the after-filter, and axiom/co-axiom consequences. |
-| [`UpdateAtomic`](AlgebraicLaws/ConsistencyModels/UpdateAtomic.lean) | Shared UA relation transformers and the consequence that every WW dependency is visible. |
+| [`UpdateAtomic`](AlgebraicLaws/ConsistencyModels/UpdateAtomic.lean) | Shared UA relation transformers, per-variable and aggregate visibility bounds, and writer/RW and WW/RW composition laws. |
 | [`SnapshotIsolation`](AlgebraicLaws/ConsistencyModels/SnapshotIsolation.lean) | The shared CP and UA axioms and the SI dependency-cycle theorem underlying Fekete's robustness criterion. |
-
-The `ParallelSnapshotIsolation` module is currently a skeleton for the next model-specific development.
+| [`ParallelSnapshotIsolation`](AlgebraicLaws/ConsistencyModels/ParallelSnapshotIsolation.lean) | PSI constraints, the guarded per-object arbitration bound, and the combined criterion with its identity-edge exclusion corollary. |
 
 Dependencies flow from general relation infrastructure to model definitions and then to algebraic laws: `Relations → Model → Laws → ConsistencyModels`. The relation module has no dependency on the execution models. [`AlgebraicLaws.lean`](AlgebraicLaws.lean) is the umbrella import.
 
@@ -73,7 +73,7 @@ For interactive development, open the repository in VS Code with the Lean 4 exte
 
 ## Planned development
 
-- Extend the serializability and snapshot-isolation examples to further consistency models, including PSI, deriving their acyclicity conditions and the paper's robustness criteria.
+- Extend the model-specific development to red-blue consistency and derive its graph conditions using the algebraic laws. Relate the guarded PSI criterion to the unguarded cycle formulation from the paper.
 - Define X-specifications as sets of consistency guarantees, their execution semantics, and the induced consistency models over histories.
 - Formalize a semantics of Snapshot Isolation derived from Berenson et al., [*A Critique of ANSI SQL Isolation Levels* (1995)](https://arxiv.org/abs/cs/0701157), and prove its correspondence with the SI X-specification. State the observable-history projection and assumptions explicitly, distinguishing soundness from completeness.
 - Define G-specifications and their history semantics, then lift the execution-level acyclicity results to weak correspondence: inclusion of each X-model in the corresponding G-model.
