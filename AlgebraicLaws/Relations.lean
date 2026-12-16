@@ -418,4 +418,153 @@ theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
 
 scoped postfix:max "⁺" => Relation.TransGen
 
+@[gcongr]
+theorem trans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
+  r⁺ ≤ s⁺ := by
+  intro x y hRXY
+  induction hRXY with
+  | single hRXY =>
+      exact Relation.TransGen.single (hRLeS _ _ hRXY)
+  | @tail z y hRTransXZ hRZY ihSTransXZ =>
+      apply Relation.TransGen.tail
+      · exact ihSTransXZ
+      · exact hRLeS _ _ hRZY
+
+@[gcongr]
+theorem reflTrans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
+  Relation.ReflTransGen r ≤ Relation.ReflTransGen s := by
+  intro x y hRXY
+  induction hRXY with
+  | refl => refine .refl
+  | @tail z y hRStarXZ hRZY ih =>
+      refine .tail (b := z) ?_ ?_
+      · exact ih
+      · exact hRLeS z y hRZY
+
+
+theorem trans_eq_sup_comp_trans {r : Rel α α} :
+  r⁺ = r ⊔ (r ∘ᵣ r⁺) := by
+  ext x y
+  constructor
+  · intro hRTransXY
+    cases hRTransXY using Relation.TransGen.head_induction_on with
+    | single hRAY =>
+        exact Or.intro_left _ hRAY
+    | @head a c hRAC hRTransCY =>
+        right
+        exists c
+  · rintro (hR | hRCompRTransxy)
+    · refine .single ?_
+      exact hR
+    · obtain ⟨ z, ⟨ hRXZ, hRTransZY⟩⟩ := hRCompRTransxy
+      refine .head (b := z) ?_ ?_
+      · exact hRXZ
+      · exact hRTransZY
+
+theorem reflTransGen_eq_eq_sup_trans {r : Rel α α} :
+  Relation.ReflTransGen r = Eq ⊔ r⁺ := by
+  ext x y
+  constructor
+  · intro hReflTransGenXY
+    induction hReflTransGenXY with
+    | refl =>
+        left
+        rfl
+    | @tail z y hReflTransGenXZ hRZY ihEqCompTransXZ =>
+        right
+        rcases ihEqCompTransXZ with hEqXZ | hRTransXZ
+        · rw [hEqXZ]
+          refine .single ?_
+          exact hRZY
+        · refine .tail (b := z) ?_ ?_
+          · exact hRTransXZ
+          · exact hRZY
+  · rintro (hEqXY | hTransXY)
+    · rw [hEqXY]
+    · apply Relation.transGen_le_reflTransGen (r := r)
+      exact hTransXY
+
+theorem comp_reflgen_eq_trans (r : Rel α α) :
+  r ∘ᵣ Relation.ReflTransGen r = r⁺ := by
+  ext x y
+  constructor
+  · intro ⟨z, ⟨hR, hReflTransGen⟩⟩
+    induction hReflTransGen with
+    | refl => exact Relation.TransGen.single hR
+    | tail hTransGen hR ih =>
+      apply Relation.TransGen.tail
+      · exact ih
+      · exact hR
+  · intro hRTransXY
+    cases hRTransXY using Relation.TransGen.head_induction_on with
+    | @single z hR =>
+      exists y
+    | @head a c hRTrans hR =>
+      exists c
+      apply And.intro hRTrans
+      apply Relation.transGen_le_reflTransGen
+      exact hR
+
+theorem reflgen_comp_eq_trans (r : Rel α α) :
+  Relation.ReflTransGen r ∘ᵣ r = r⁺ := by
+  ext x y
+  constructor
+  · intro ⟨z, ⟨hReflTransGenXZ, hRZY⟩⟩
+    induction hReflTransGenXZ using Relation.ReflTransGen.head_induction_on with
+    | refl =>
+        refine .single ?_
+        exact hRZY
+    | @head b c hRBC hRTransGenCZ ih =>
+        apply Relation.TransGen.head
+        · exact hRBC
+        · exact ih
+  · intro hRTransXY
+    cases hRTransXY with
+    | single =>
+        exists x
+    | @tail z _ hRTransXZ hRZY =>
+        exists z
+        constructor
+        · apply Relation.transGen_le_reflTransGen
+          exact hRTransXZ
+        · exact hRZY
+
+theorem comp_reflTransGen_slide (r s : Rel α α) :
+  r ∘ᵣ Relation.ReflTransGen (s ∘ᵣ r) = (Relation.ReflTransGen (r ∘ᵣ s)) ∘ᵣ r := by
+  ext x y
+  constructor
+  · intro ⟨z, ⟨ hRXZ, hReflTransGenZY⟩⟩
+    induction hReflTransGenZY with
+    | refl =>
+        exists x
+    | @tail w y hReflTransGenSCompRZW hSCompRWY ih =>
+        obtain ⟨u, ⟨hSWU, hRUY⟩⟩ := hSCompRWY
+        exists u
+        apply And.comm.mp
+        apply And.intro hRUY
+        obtain ⟨t, ⟨hReflTransGenRCompSXT, hRTW⟩⟩ := ih
+        apply Relation.ReflTransGen.tail hReflTransGenRCompSXT
+        exists w
+  · intro ⟨z, ⟨hReflTransGenXZ, hRZY⟩⟩
+    induction hReflTransGenXZ using Relation.ReflTransGen.head_induction_on with
+    | refl =>
+        exists y
+    | @head x u hRCompSWU hReflTransGenRCompSUZ hRCompReflTransGenUY =>
+        obtain ⟨w, ⟨hRXZ, hSWU⟩⟩ := hRCompSWU
+        exists w
+        apply And.intro hRXZ
+        have ⟨t, ⟨hRUT, hReflTransGenTY⟩⟩ := hRCompReflTransGenUY
+        apply Relation.ReflTransGen.head
+        · exists u
+        · exact hReflTransGenTY
+
+/-- Alternating `r` and `s` edges, starting with `r` and ending with `s`,
+form precisely the nonempty paths of `r ∘ᵣ s`. -/
+theorem comp_reflTransGen_comp_eq_transGen (r s : Rel α α) :
+    r ∘ᵣ Relation.ReflTransGen (s ∘ᵣ r) ∘ᵣ s = (r ∘ᵣ s)⁺ := by
+  calc
+    _ = Relation.ReflTransGen (r ∘ᵣ s) ∘ᵣ (r ∘ᵣ s) := by
+      simp only [← Relation.comp_assoc, comp_reflTransGen_slide]
+    _ = (r ∘ᵣ s)⁺ := by rw [reflgen_comp_eq_trans]
+
 end AlgebraicLaws

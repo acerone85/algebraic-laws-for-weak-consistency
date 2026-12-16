@@ -156,11 +156,5 @@ theorem ww_comp_rw_le_ww (x : Var)
     _ ≤ ae.ww x := by
       exact ww_comp_ww_le_ww ae x
 
-
-
-
-
-
-
 end UpdateAtomic
 end AlgebraicLaws

@@ -226,5 +226,43 @@ theorem ww_comp_ww_le_ww (ae : AbstractExecution h) (x : Var) :
   · exact hWwSU
   · exact hWwUT
 
+/-- Every nonempty path of WR and WW dependencies respects arbitration.
+
+No update-atomicity, causality, or LWW hypothesis is required. -/
+theorem wr_sup_ww_trans_le_ar (ae : AbstractExecution h) :
+    let wr := ⨆ x : Var, ae.wr x
+    let ww := ⨆ x : Var, ae.ww x
+    (wr ⊔ ww)⁺ ≤ ae.ar := by
+  intro wr ww
+  calc
+    _ = (wr ⊔ ww)⁺ := rfl
+    _ ≤ ae.ar⁺ := by
+      gcongr
+      exact sup_le (le_trans (wr_iSup_le_vis ae) ae.vis_in_ar) (ww_iSup_le_ar ae)
+    _ ≤ ae.ar := by
+      exact ar_trans_le_ar ae
+
+/-- WR and WW dependencies alone cannot form a cycle in an abstract execution.
+
+Consequently, every dependency cycle must contain an RW anti-dependency. -/
+theorem wr_sup_ww_inf_eq_le_bot (ae : AbstractExecution h) :
+    let wr := ⨆ x : Var, ae.wr x
+    let ww := ⨆ x : Var, ae.ww x
+    (wr ⊔ ww)⁺ ⊓ Eq ≤ ⊥ := by
+  intro wr ww
+  calc
+    _ = (wr ⊔ ww)⁺ ⊓ Eq := rfl
+    _ ≤ ae.ar ⊓ Eq := by
+      gcongr
+      exact wr_sup_ww_trans_le_ar ae
+    _ ≤ ⊥ := by
+      exact ar_inf_eq_le_bot ae
+
+theorem ar_le_antivis (ae : AbstractExecution h) :
+  ae.ar ≤ ae.antiVis := by
+  intro s t hArST hVisTS
+  have hArTS := ae.vis_in_ar t s hVisTS
+  have hArTT := ae.ar_total_order.trans _ _ _ hArTS hArST
+  exact ae.ar_total_order.irrefl _ hArTT
 
 end AlgebraicLaws
