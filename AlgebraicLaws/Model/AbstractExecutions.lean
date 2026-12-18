@@ -24,11 +24,11 @@ public section
 
 namespace AlgebraicLaws
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable (h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val))
+variable (h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour))
 
 /-- Visibility and strict total arbitration over a history, with visibility
 contained in arbitration. -/
@@ -164,16 +164,26 @@ theorem last_predecessor_with_is_unique
   apply Option.some_injective
   exact hEq.symm
 
+end AbstractExecution
+
+namespace AbstractExecution
+
+variable {h}
+
+variable (ae : AbstractExecution h)
+
+variable [readWrite : ReadWriteBehaviour Behaviour]
+
 /-! ## Visible writers and last write wins -/
 
 /-- A transaction visible to `reader` that writes variable `x`. -/
 @[expose]
-def IsVisibleWriter (reader writer : h.transactions) (x : Var) : Prop :=
-  ae.vis writer reader ∧ ∃ v : Val, writer ∋[h] .write x v
+def IsVisibleWriter (reader writer : h.transactions) (x : readWrite.Var) : Prop :=
+  ae.vis writer reader ∧ ∃ v : readWrite.Val, writer ∋[h] .write x v
 
 /-- Every last visible writer of `x` writes the value read by `reader`. -/
 @[expose]
-def LastVisibleWriterMatchesRead (reader : h.transactions) (x : Var) (v : Val) : Prop :=
+def LastVisibleWriterMatchesRead (reader : h.transactions) (x : readWrite.Var) (v : readWrite.Val) : Prop :=
   reader ∋[h] .read x v →
     ∀ maxWriter : h.transactions,
     IsLastPredecessorWith ae
@@ -185,8 +195,8 @@ def LastVisibleWriterMatchesRead (reader : h.transactions) (x : Var) (v : Val) :
 
 /-- Each read of `x` has a visible writer and agrees with its last visible writer. -/
 @[expose]
-def LastWriterWins (reader : h.transactions) (x : Var) : Prop :=
-  ∀ v : Val,
+def LastWriterWins (reader : h.transactions) (x : readWrite.Var) : Prop :=
+  ∀ v : readWrite.Val,
     reader ∋[h] .read x v →
       (∃ maxWriter : h.transactions, IsVisibleWriter ae
         (reader := reader)
@@ -195,7 +205,7 @@ def LastWriterWins (reader : h.transactions) (x : Var) : Prop :=
       LastVisibleWriterMatchesRead ae (reader := reader) x v
 
 /-- A visible writer is an arbitration predecessor satisfying the visible-writer predicate. -/
-theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : Var) :
+theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : readWrite.Var) :
     IsVisibleWriter ae reader writer x →
     IsPredecessorWith ae
       (target := reader)
@@ -209,7 +219,7 @@ theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : Var)
   · exact hVisibleWriter
 
 /-- In a finite history, a visible writer guarantees the existence of a last visible writer. -/
-theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x : Var) :
+theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x : readWrite.Var) :
     IsVisibleWriter ae reader writer x →
     ∃ maxWriter : h.transactions,
       IsLastPredecessorWith ae (target := reader) (maxPredecessor := maxWriter)

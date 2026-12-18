@@ -27,9 +27,9 @@ public section
 
 namespace AlgebraicLaws
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 /-- The relation containing exactly the ordered pair `(s, t)`. -/
 def singleton (s t : Tx) : Rel Tx Tx := fun s' t' => s = s' ∧ t = t'
@@ -116,8 +116,7 @@ structure ConsistencyGuarantee where
   /-- The filter applied after arbitration. -/
   after : SpecificationFunction (Tx := Tx)
 
-variable {h : History (Tx := Tx) (Var := Var)
-  (Val := Val) (Session := Session)}
+variable {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
 
 /-- The two relation transformers induce an axiom satisfied by this execution. -/
 @[expose]

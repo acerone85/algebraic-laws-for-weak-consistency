@@ -37,12 +37,13 @@ namespace SnapshotIsolation
 
 open ConsistentPrefix UpdateAtomic
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
+variable [readWrite : ReadWriteBehaviour Behaviour]
 variable {ae : AbstractExecution h}
 
 /-- The SI dependency-cycle condition underlying Fekete's robustness criterion.
@@ -53,10 +54,10 @@ This is an execution-level result; program-level robustness additionally require
 relating the program's permitted executions to these dependency relations. -/
 theorem fekete_robustness
     (hSatisfiesCP : Satisfies ae cp_before cp_after)
-    (hSatisfiesUA : ∀ (x : Var), Satisfies ae (ua_before x) (ua_after x)) :
-    let wr := ⨆ x : Var, ae.wr x
-    let ww := ⨆ x : Var, ae.ww x
-    let rw := ⨆ x : Var, ae.rw x
+    (hSatisfiesUA : ∀ (x : readWrite.Var), Satisfies ae (ua_before x) (ua_after x)) :
+    let wr := ⨆ x : readWrite.Var, ae.wr x
+    let ww := ⨆ x : readWrite.Var, ae.ww x
+    let rw := ⨆ x : readWrite.Var, ae.rw x
     ((wr ⊔ ww) ∘ᵣ Relation.ReflGen rw)⁺ ⊓ Eq ≤ ⊥ := by
   intro wr ww rw
   calc

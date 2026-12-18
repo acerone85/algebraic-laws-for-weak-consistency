@@ -8,40 +8,27 @@ module
 public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.Basic.Rel
+public import AlgebraicLaws.Model.Behaviours
 
 set_option linter.style.header false
 
 /-!
 # Histories
 
-Transactions, their observable reads and writes, and finite histories with sessions.
-
-Transaction behaviour assigns at most one read value and one write value to each
-variable. A history selects finitely many transaction identities and groups them
-into sessions, each with a strict total order.
+A history selects finitely many transaction identities, assigns a behaviour value
+to each transaction, and groups transactions into sessions, each with a strict
+total order. Behaviour representations are arbitrary; a read/write interface is
+required only when interpreting them as observable reads and writes.
 -/
 
 public section
 
 namespace AlgebraicLaws
 
-universe u v w s
+universe w s b
 
-variable {Var : Type u} {Val : Type v}
 variable {Tx : Type w} {Session : Type s}
-
-/-- The observable reads and writes of a transaction.
-
-For each variable, `read` and `write` give the observed and written values,
-respectively, or `none` when the corresponding operation is absent. This encodes
-at most one read value and at most one write value per variable. A transaction may
-both read and write a variable, with different values.
--/
-structure TransactionBehaviour where
-  /-- The value read from each variable, when a read occurs. -/
-  read : Var → Option Val
-  /-- The value written to each variable, when a write occurs. -/
-  write : Var → Option Val
+variable {Behaviour : Type b}
 
 /-- A session order on the participating transactions.
 
@@ -83,30 +70,27 @@ end SessionOrder
 
 /-- A finite set of transaction identities equipped with their observable behaviour
 and a session order. -/
-structure History where
+structure History (Behaviour : Type b) where
   /-- The finite set of participating transaction identities. -/
   transactions : Finset Tx
   /-- The session structure on precisely the participating transactions. -/
   sessionOrder : SessionOrder (Session := Session) transactions
 
   /-- The observable behaviour of each participating transaction. -/
-  transactionBehaviour : ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)
-
-/-- An observable read or write of a value at a variable. -/
-inductive Operation where
-  | write : Var → Val → Operation
-  | read : Var → Val → Operation
+  transactionBehaviour : ↑transactions → Behaviour
 
 namespace History
 
-variable (h : History (Var := Var) (Val := Val) (Tx := Tx) (Session := Session))
+variable [readWrite : ReadWriteBehaviour Behaviour]
+
+variable (h : History (Behaviour := Behaviour) (Tx := Tx) (Session := Session))
 
 /-- Transaction `t` performs the given observable operation. -/
 @[expose]
-def Performs (t : h.transactions) (operation : Operation (Var := Var) (Val := Val)) : Prop :=
+def Performs (t : h.transactions) (operation : Operation (Var := readWrite.Var) (Val := readWrite.Val)) : Prop :=
   match operation with
-  | .read x v => (h.transactionBehaviour t).read x = some v
-  | .write x v => (h.transactionBehaviour t).write x = some v
+  | .read x v => readWrite.read (h.transactionBehaviour t) x = some v
+  | .write x v => readWrite.write (h.transactionBehaviour t) x = some v
 
 end History
 
@@ -114,17 +98,25 @@ scoped notation:50 t "∋[" h "] " op:51 => History.Performs h t op
 
 namespace History
 
-variable (h : History (Var := Var) (Val := Val) (Tx := Tx) (Session := Session))
+variable (h : History (Behaviour := Behaviour) (Tx := Tx) (Session := Session))
+
+variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- The predicate selecting participating transactions that write some value to `x`. -/
 @[expose]
-def Writes (x : Var) :=
-  fun t : h.transactions => ∃ v : Val, Performs _ t (Operation.write x v)
+def Writes (x : readWrite.Var) :=
+  fun t : h.transactions => ∃ v : readWrite.Val, Performs h t (Operation.write x v)
 
 /-- The predicate selecting participating transactions that read some value from `x`. -/
 @[expose]
-def Reads (x : Var) :=
-  fun t : h.transactions => ∃ v : Val, Performs _ t (Operation.read x v)
+def Reads (x : readWrite.Var) :=
+  fun t : h.transactions => ∃ v : readWrite.Val, Performs h t (Operation.read x v)
+
+end History
+
+namespace History
+
+variable (h : History (Behaviour := Behaviour) (Tx := Tx) (Session := Session))
 
 /-- Transactions in the same session are equal or ordered in one direction. -/
 theorem same_session_comparable (s t : h.transactions)
@@ -141,8 +133,8 @@ theorem same_session_comparable (s t : h.transactions)
 using transaction identities as session identifiers. -/
 theorem exists_history_with_empty_session_order
     (transactions : Finset Tx)
-    (transactionBehaviour : ↑transactions → TransactionBehaviour (Var := Var) (Val := Val)) :
-    ∃ h : History (Session := Tx) (Var := Var) (Val := Val),
+    (transactionBehaviour : ↑transactions → Behaviour) :
+    ∃ h : History (Session := Tx) (Behaviour := Behaviour),
       h.transactions = transactions ∧ h.sessionOrder.IsEmpty := by
   let sessionOrder : SessionOrder transactions := {
     sessionOf := fun t : ↑transactions => t.val
@@ -164,7 +156,7 @@ theorem exists_history_with_empty_session_order
       intro s t hneq heq
       exact (hneq (Subtype.ext heq)).elim
   }
-  let h : History (Session := Tx) := {
+  let h : History (Session := Tx) (Behaviour := Behaviour) := {
     transactions := transactions
     sessionOrder := sessionOrder
     transactionBehaviour := transactionBehaviour

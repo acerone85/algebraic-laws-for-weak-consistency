@@ -36,7 +36,8 @@ X-specifications as sets of guarantees, induced history-level consistency models
 | Module | Contents |
 | --- | --- |
 | [`Relations`](AlgebraicLaws/Relations.lean) | Relation transformers, composition notation, diagonal tests, closure lemmas, and distribution laws. |
-| [`Histories`](AlgebraicLaws/Model/Histories.lean) | Transaction behaviour, operations, session orders, and finite histories. |
+| [`Behaviours`](AlgebraicLaws/Model/Behaviours.lean) | The read/write behaviour interface, observable operations, and a concrete transaction behaviour representation. |
+| [`Histories`](AlgebraicLaws/Model/Histories.lean) | Session orders, finite histories with arbitrary behaviour values, and read/write observation predicates. |
 | [`AbstractExecutions`](AlgebraicLaws/Model/AbstractExecutions.lean) | Visibility, arbitration, predecessor selection, and LWW. |
 | [`DependencyGraphs`](AlgebraicLaws/Model/DependencyGraphs.lean) | Dependency relations, reusable well-formedness predicates, and basic properties. |
 | [`Extraction`](AlgebraicLaws/Model/Extraction.lean) | Extracted WR and WW relations, their correctness proofs, and `AbstractExecution.extract`. |
@@ -79,7 +80,7 @@ For interactive development, open the repository in VS Code with the Lean 4 exte
 - Define G-specifications and their history semantics, then lift the execution-level acyclicity results to weak correspondence: inclusion of each X-model in the corresponding G-model.
 - Prove strong correspondence for the paper's covered class of specifications, including the fixed-point constraint system and reconstruction of abstract executions from dependency graphs under the appropriate hypotheses.
 
-Definitions and proof interfaces may evolve as the formalization progresses. The current development uses finite histories and read/write transaction behaviour; more general settings are future work.
+Definitions and proof interfaces may evolve as the formalization progresses. The current development uses finite histories with arbitrary behaviour representations. Read/write dependencies and LWW require the `ReadWriteBehaviour` interface; the general visibility, arbitration, and co-axiom laws do not.
 
 ## License
 

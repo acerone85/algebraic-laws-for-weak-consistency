@@ -24,21 +24,22 @@ public section
 
 namespace AlgebraicLaws
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
+variable [readWrite : ReadWriteBehaviour Behaviour]
 /-- Removing identity edges leaves the write-read relation for each variable unchanged. -/
 theorem wr_sdiff_eq_self (ae : AbstractExecution h) :
-    ∀ x : Var, ae.wr x \ Eq = ae.wr x := by
+    ∀ x : readWrite.Var, ae.wr x \ Eq = ae.wr x := by
   intro x
   exact sdiff_eq_self_of_irrefl _ (AbstractExecution.wr_is_irreflexive ae x)
 
 /-- Removing identity edges leaves the union of all write-read relations unchanged. -/
 theorem iSup_wr_sdiff_eq_self (ae : AbstractExecution h) :
-    let wr := ⨆ (x : Var), ae.wr x
+    let wr := ⨆ (x : readWrite.Var), ae.wr x
     wr \ Eq = wr := by
   simp only
   rw [iSup_sdiff_eq]
@@ -46,10 +47,10 @@ theorem iSup_wr_sdiff_eq_self (ae : AbstractExecution h) :
 
 /-- Testing that the source writes leaves write-read dependencies unchanged. -/
 theorem write_comp_wr_eq_wr (ae : AbstractExecution h) :
-    ∀ x : Var, [h.Writes x]ᵣ ∘ᵣ ae.wr x = ae.wr x := by
+    ∀ x : readWrite.Var, [h.Writes x]ᵣ ∘ᵣ ae.wr x = ae.wr x := by
   intro x
   have hWrites : ∀ writer reader : h.transactions, ae.wr x writer reader →
-      ∃ v : Val, writer ∋[h] .write x v := by
+      ∃ v : readWrite.Val, writer ∋[h] .write x v := by
     intro writer reader ⟨_, ⟨⟨_, ⟨_, hWrites⟩⟩, _⟩⟩
     exact hWrites
   unfold History.Writes
@@ -57,10 +58,10 @@ theorem write_comp_wr_eq_wr (ae : AbstractExecution h) :
 
 /-- Testing that the target reads leaves write-read dependencies unchanged. -/
 theorem wr_comp_read_eq_wr (ae : AbstractExecution h) :
-    ∀ x : Var, ae.wr x ∘ᵣ [h.Reads x]ᵣ = ae.wr x := by
+    ∀ x : readWrite.Var, ae.wr x ∘ᵣ [h.Reads x]ᵣ = ae.wr x := by
   intro x
   have hReads : ∀ writer reader : h.transactions, ae.wr x writer reader →
-      ∃ v : Val, reader ∋[h] .read x v := by
+      ∃ v : readWrite.Val, reader ∋[h] .read x v := by
     intro writer reader ⟨hReads, _⟩
     exact hReads
   unfold History.Reads
@@ -68,19 +69,19 @@ theorem wr_comp_read_eq_wr (ae : AbstractExecution h) :
 
 /-- Testing that the source writes and the target reads leaves write-read dependencies unchanged. -/
 theorem write_comp_wr_comp_read_eq_wr (ae : AbstractExecution h) :
-    ∀ x : Var, [h.Writes x]ᵣ ∘ᵣ ae.wr x ∘ᵣ [h.Reads x]ᵣ = ae.wr x := by
+    ∀ x : readWrite.Var, [h.Writes x]ᵣ ∘ᵣ ae.wr x ∘ᵣ [h.Reads x]ᵣ = ae.wr x := by
   intro x
   rw [wr_comp_read_eq_wr ae x, write_comp_wr_eq_wr ae x]
 
 /-- Removing identity edges leaves each write-write relation unchanged. -/
 theorem ww_sdiff_eq_self (ae : AbstractExecution h) :
-    ∀ x : Var, ae.ww x \ Eq = ae.ww x := by
+    ∀ x : readWrite.Var, ae.ww x \ Eq = ae.ww x := by
   intro x
   exact sdiff_eq_self_of_irrefl _ (AbstractExecution.ww_is_irreflexive ae x)
 
 /-- Removing identity edges leaves the union of all write-write relations unchanged. -/
 theorem iSup_ww_sdiff_eq_self (ae : AbstractExecution h) :
-    let ww := ⨆ (x : Var), ae.ww x
+    let ww := ⨆ (x : readWrite.Var), ae.ww x
     ww \ Eq = ww := by
   simp only
   rw [iSup_sdiff_eq]
@@ -88,7 +89,7 @@ theorem iSup_ww_sdiff_eq_self (ae : AbstractExecution h) :
 
 /-- Testing that the source writes leaves write-write dependencies unchanged. -/
 theorem write_comp_ww_eq_ww (ae : AbstractExecution h) :
-    ∀ x : Var, [h.Writes x]ᵣ ∘ᵣ ae.ww x = ae.ww x := by
+    ∀ x : readWrite.Var, [h.Writes x]ᵣ ∘ᵣ ae.ww x = ae.ww x := by
   intro x
   have hWritesL : ∀ s t : h.transactions, ae.ww x s t → ∃ v, s ∋[h] .write x v := by
     intro s t ⟨_, ⟨hWrites, _⟩⟩
@@ -98,7 +99,7 @@ theorem write_comp_ww_eq_ww (ae : AbstractExecution h) :
 
 /-- Testing that the target writes leaves write-write dependencies unchanged. -/
 theorem ww_comp_write_eq_ww (ae : AbstractExecution h) :
-    ∀ x : Var, ae.ww x ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
+    ∀ x : readWrite.Var, ae.ww x ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
   intro x
   have hWritesR : ∀ s t : h.transactions, ae.ww x s t → ∃ v, t ∋[h] .write x v := by
     intro s t ⟨_, ⟨_, hWrites⟩⟩
@@ -108,13 +109,13 @@ theorem ww_comp_write_eq_ww (ae : AbstractExecution h) :
 
 /-- Testing that both endpoints write leaves write-write dependencies unchanged. -/
 theorem write_comp_ww_comp_write_eq_ww (ae : AbstractExecution h) :
-    ∀ x : Var, [h.Writes x]ᵣ ∘ᵣ ae.ww x ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
+    ∀ x : readWrite.Var, [h.Writes x]ᵣ ∘ᵣ ae.ww x ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
   intro x
   rw [ww_comp_write_eq_ww ae x, write_comp_ww_eq_ww ae x]
 
 /-- Removing identity edges leaves each read-write anti-dependency relation unchanged. -/
 theorem rw_sdiff_eq_self (ae : AbstractExecution h) :
-    ∀ x : Var, ae.rw x \ Eq = ae.rw x := by
+    ∀ x : readWrite.Var, ae.rw x \ Eq = ae.rw x := by
   intro x
   ext reader writer
   constructor
@@ -128,7 +129,7 @@ theorem rw_sdiff_eq_self (ae : AbstractExecution h) :
 
 /-- Removing identity edges leaves the union of all read-write anti-dependencies unchanged. -/
 theorem iSup_rw_sdiff_eq_self (ae : AbstractExecution h) :
-    let rw := ⨆ (x : Var), ae.rw x
+    let rw := ⨆ (x : readWrite.Var), ae.rw x
     rw \ Eq = rw := by
   simp only
   rw [iSup_sdiff_eq]
@@ -137,7 +138,7 @@ theorem iSup_rw_sdiff_eq_self (ae : AbstractExecution h) :
 /-- Anti-dependencies are converse write-read edges followed by write-write edges,
 excluding identity. -/
 theorem rw_eq_wr_inv_comp_ww_sdiff_eq (ae : AbstractExecution h) :
-    ∀ x : Var, ae.rw x = ((ae.wr x)ᵀ ∘ᵣ ae.ww x) \ Eq := by
+    ∀ x : readWrite.Var, ae.rw x = ((ae.wr x)ᵀ ∘ᵣ ae.ww x) \ Eq := by
   intro x
   ext reader writer
   constructor
@@ -153,7 +154,7 @@ theorem rw_eq_wr_inv_comp_ww_sdiff_eq (ae : AbstractExecution h) :
 
 /-- Testing that the source reads leaves read-write anti-dependencies unchanged. -/
 theorem read_comp_rw_eq_rw (ae : AbstractExecution h) :
-    ∀ x : Var, [h.Reads x]ᵣ ∘ᵣ ae.rw x = ae.rw x := by
+    ∀ x : readWrite.Var, [h.Reads x]ᵣ ∘ᵣ ae.rw x = ae.rw x := by
   intro x
   calc
     [h.Reads x]ᵣ ∘ᵣ ae.rw x =
@@ -170,7 +171,7 @@ theorem read_comp_rw_eq_rw (ae : AbstractExecution h) :
 
 /-- Testing that the target writes leaves read-write anti-dependencies unchanged. -/
 theorem rw_comp_write_eq_rw (ae : AbstractExecution h) :
-    ∀ x : Var, ae.rw x ∘ᵣ [h.Writes x]ᵣ = ae.rw x := by
+    ∀ x : readWrite.Var, ae.rw x ∘ᵣ [h.Writes x]ᵣ = ae.rw x := by
   intro x
   calc
     ae.rw x ∘ᵣ [h.Writes x]ᵣ =
@@ -185,7 +186,7 @@ theorem rw_comp_write_eq_rw (ae : AbstractExecution h) :
 
 /-- Testing that the source reads and the target writes leaves anti-dependencies unchanged. -/
 theorem read_comp_rw_comp_write_eq_rw (ae : AbstractExecution h) :
-    ∀ x : Var, [h.Reads x]ᵣ ∘ᵣ ae.rw x ∘ᵣ [h.Writes x]ᵣ = ae.rw x := by
+    ∀ x : readWrite.Var, [h.Reads x]ᵣ ∘ᵣ ae.rw x ∘ᵣ [h.Writes x]ᵣ = ae.rw x := by
   intro x
   rw [rw_comp_write_eq_rw ae x, read_comp_rw_eq_rw ae x]
 

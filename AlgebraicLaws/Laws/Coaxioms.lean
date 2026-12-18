@@ -20,13 +20,13 @@ public section
 
 namespace AlgebraicLaws
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 /-- An axiom implies its co-axiom for arbitrary relation transformers. -/
 theorem coaxiom :
-    ∀ (h : History (Tx := Tx) (Val := Val) (Var := Var) (Session := Session))
+    ∀ (h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session))
       (ae : AbstractExecution h)
       (before after : RelationFunction (Tx := h.transactions)),
     Satisfies (h := h) ae before after → Cosatisfies (h := h) ae before after := by
@@ -85,7 +85,7 @@ theorem ar_comp_rho_comp_antivis_comp_pi_all_inv_le_eq_antivis
 arbitration remains anti-visible when the reversed endpoints match the after mask.
 This is Figure 3(d.4), and requires neither causality nor last write wins. -/
 theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
-    {h : History (Tx := Tx) (Var := Var) (Val := Val) (Session := Session)}
+    {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
     (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions))
     (hSatisfies : Satisfies ae cg.before cg.after) :
     (ae.antiVis ∘ᵣ cg.before ae.vis ∘ᵣ ae.ar) ⊓ (cg.after ⊤)ᵀ ≤ ae.antiVis := by
@@ -116,7 +116,7 @@ theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
   · exact hArTT'
 
 theorem diagonal_comp_antivis_comp_diagonal_le_vis
-    {h : History (Tx := Tx) (Var := Var) (Val := Val) (Session := Session)}
+    {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
     (ae : AbstractExecution h) (p : h.transactions → Prop)
     (hSatisfies : Satisfies ae (fun _ ↦ [p]ᵣ) (fun _ ↦ [p]ᵣ)) :
     ([p]ᵣ ∘ᵣ ae.antiVis ∘ᵣ [p]ᵣ) \ Eq ≤ ae.vis := by

@@ -26,22 +26,23 @@ public section
 namespace AlgebraicLaws
 namespace UpdateAtomic
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
+variable [readWrite : ReadWriteBehaviour Behaviour]
 variable {ae : AbstractExecution h}
 
 /-- The filter selecting writers of `x` before arbitration in the update-atomicity axiom. -/
-def ua_before (x : Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
+def ua_before (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- The filter selecting writers of `x` after arbitration in the update-atomicity axiom. -/
-def ua_after (x : Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
+def ua_after (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- Update atomicity for `x` makes every write-write dependency on `x` visible. -/
-theorem ua_axiom_per_var (x : Var) (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+theorem ua_axiom_per_var (x : readWrite.Var) (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
     ae.ww x ≤ ae.vis := by
   calc
     _ = ae.ww x := rfl
@@ -54,14 +55,14 @@ theorem ua_axiom_per_var (x : Var) (hSatisfies : Satisfies ae (ua_before x) (ua_
       exact hSatisfies
 
 /-- Per-variable update atomicity makes every write-write dependency visible. -/
-theorem ua_axiom (hSatisfies : ∀ x : Var, Satisfies ae (ua_before x) (ua_after x)) :
-    let ww := ⨆ x : Var, ae.ww x
+theorem ua_axiom (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (ua_before x) (ua_after x)) :
+    let ww := ⨆ x : readWrite.Var, ae.ww x
     ww ≤ ae.vis := by
   intro ww
   calc
     _ = ww := rfl
-    _ = ⨆ x : Var, ae.ww x := rfl
-    _ ≤ ⨆ _ : Var, ae.vis := by
+    _ = ⨆ x : readWrite.Var, ae.ww x := rfl
+    _ ≤ ⨆ _ : readWrite.Var, ae.vis := by
       apply iSup_mono
       intro x
       exact ua_axiom_per_var x (hSatisfies x)
@@ -69,7 +70,7 @@ theorem ua_axiom (hSatisfies : ∀ x : Var, Satisfies ae (ua_before x) (ua_after
       exact iSup_const_le
 
 /-- Under update atomicity for `x`, both WR and WW dependencies on `x` are visible. -/
-theorem ua_wr_sup_ww_le_vis (x : Var) (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+theorem ua_wr_sup_ww_le_vis (x : readWrite.Var) (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
     ae.wr x ⊔ ae.ww x ≤ ae.vis := by
   calc
     _ = ae.wr x ⊔ ae.ww x := rfl
@@ -84,16 +85,16 @@ theorem ua_wr_sup_ww_le_vis (x : Var) (hSatisfies : Satisfies ae (ua_before x) (
 
 /-- Under update atomicity for every variable, the unions of WR and WW lie in visibility. -/
 theorem ua_iSup_wr_sup_iSup_ww_le_vis
-    (hSatisfies : ∀ x : Var, Satisfies ae (ua_before x) (ua_after x)) :
-    let wr := ⨆ (x : Var), ae.wr x
-    let ww := ⨆ (x : Var), ae.ww x
+    (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (ua_before x) (ua_after x)) :
+    let wr := ⨆ (x : readWrite.Var), ae.wr x
+    let ww := ⨆ (x : readWrite.Var), ae.ww x
     wr ⊔ ww ≤ ae.vis := by
   intro wr ww
   calc
     _ = wr ⊔ ww := rfl
-    _ = (⨆ x : Var, ae.wr x) ⊔ (⨆ x : Var, ae.ww x) := rfl
-    _ = ⨆ x : Var, ae.wr x ⊔ ae.ww x := by rw [iSup_sup_eq]
-    _ ≤ ⨆ x : Var, ae.vis := by
+    _ = (⨆ x : readWrite.Var, ae.wr x) ⊔ (⨆ x : readWrite.Var, ae.ww x) := rfl
+    _ = ⨆ x : readWrite.Var, ae.wr x ⊔ ae.ww x := by rw [iSup_sup_eq]
+    _ ≤ ⨆ x : readWrite.Var, ae.vis := by
       apply iSup_mono
       intro x
       exact ua_wr_sup_ww_le_vis x (hSatisfies x)
@@ -101,7 +102,7 @@ theorem ua_iSup_wr_sup_iSup_ww_le_vis
       apply (iSup_le_iff).mpr
       exact fun _ ↦ le_refl ae.vis
 
-theorem writes_comp_rw_le_ww (x : Var)
+theorem writes_comp_rw_le_ww (x : readWrite.Var)
   (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
   [h.Writes x]ᵣ ∘ᵣ ae.rw x ≤ ae.ww x := by
   calc
@@ -133,7 +134,7 @@ theorem writes_comp_rw_le_ww (x : Var)
     _ = ae.ww x := by
       exact write_comp_ar_comp_write_eq_ww _ x
 
-theorem ww_comp_rw_le_ww_comp_ww (x : Var)
+theorem ww_comp_rw_le_ww_comp_ww (x : readWrite.Var)
   (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
   ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x ∘ᵣ ae.ww x := by
   calc
@@ -146,7 +147,7 @@ theorem ww_comp_rw_le_ww_comp_ww (x : Var)
       gcongr
       exact writes_comp_rw_le_ww _ hSatisfies
 
-theorem ww_comp_rw_le_ww (x : Var)
+theorem ww_comp_rw_le_ww (x : readWrite.Var)
   (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
   ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x := by
   calc

@@ -25,11 +25,11 @@ public section
 namespace AlgebraicLaws
 namespace ConsistentPrefix
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
 variable {ae : AbstractExecution h}
 
@@ -69,8 +69,9 @@ theorem cp_axiom (hSatisfies : Satisfies ae cp_before cp_after) :
 
 The identity exclusion from the general co-axiom is unnecessary here:
 `VIS ∘ᵣ antiVIS` is already irreflexive. -/
-theorem cp_coaxiom (hSatisfies : Satisfies ae cp_before cp_after) :
-    let rw := ⨆ x : Var, ae.rw x
+theorem cp_coaxiom [readWrite : ReadWriteBehaviour Behaviour]
+    (hSatisfies : Satisfies ae cp_before cp_after) :
+    let rw := ⨆ x : readWrite.Var, ae.rw x
     (ae.vis ∘ᵣ rw) ≤ ae.ar := by
   intro rw
   have hCoaxiom := coaxiom h ae cp_before cp_after hSatisfies

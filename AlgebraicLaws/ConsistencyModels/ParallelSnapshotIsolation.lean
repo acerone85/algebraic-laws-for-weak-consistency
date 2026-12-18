@@ -28,28 +28,29 @@ namespace ParallelSnapshotIsolation
 
 open UpdateAtomic
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
+variable [readWrite : ReadWriteBehaviour Behaviour]
 variable {ae : AbstractExecution h}
 
 /-- The causality and update-atomicity constraints of parallel snapshot isolation.
 
 LWW remains a separate validity requirement on the abstract execution. -/
 def PSI (ae : AbstractExecution h) :=
-  ae.IsCausal ∧ ∀ x : Var, Satisfies ae (ua_before x) (ua_after x)
+  ae.IsCausal ∧ ∀ x : readWrite.Var, Satisfies ae (ua_before x) (ua_after x)
 
 /-- A writer of `x` precedes the target of an RW dependency on `x` after any WR/WW path.
 
 UA puts WR and WW in visibility, and causality collapses their paths. The empty-path
 case uses UA for `x`; the nonempty-path case uses last-visible-writer maximality. -/
 theorem writes_comp_wr_sup_ww_star_comp_rw_le_ar
-    (ae : AbstractExecution h) (hPSI : PSI ae) (x : Var) :
-    let wr := ⨆ x : Var, ae.wr x
-    let ww := ⨆ x : Var, ae.ww x
+    (ae : AbstractExecution h) (hPSI : PSI ae) (x : readWrite.Var) :
+    let wr := ⨆ x : readWrite.Var, ae.wr x
+    let ww := ⨆ x : readWrite.Var, ae.ww x
     [h.Writes x]ᵣ ∘ᵣ Relation.ReflTransGen (wr ⊔ ww) ∘ᵣ ae.rw x ≤ ae.ar := by
   intro wr ww
   let : IsTrans h.transactions ae.vis := hPSI.1
@@ -83,10 +84,10 @@ theorem writes_comp_wr_sup_ww_star_comp_rw_le_ar
 The transitive closure is taken separately for each object, before the indexed union.
 The WR/WW component requires no PSI assumption; the guarded components use PSI. -/
 theorem dependency_criterion_le_ar (ae : AbstractExecution h) (hPSI : PSI ae) :
-    let wr := ⨆ x : Var, ae.wr x
-    let ww := ⨆ x : Var, ae.ww x
+    let wr := ⨆ x : readWrite.Var, ae.wr x
+    let ww := ⨆ x : readWrite.Var, ae.ww x
     (wr ⊔ ww)⁺ ⊔
-      (⨆ x : Var, ([h.Writes x]ᵣ ∘ᵣ Relation.ReflTransGen (wr ⊔ ww) ∘ᵣ ae.rw x)⁺) ≤ ae.ar := by
+      (⨆ x : readWrite.Var, ([h.Writes x]ᵣ ∘ᵣ Relation.ReflTransGen (wr ⊔ ww) ∘ᵣ ae.rw x)⁺) ≤ ae.ar := by
   intro wr ww
   refine sup_le ?_ ?_
   · exact wr_sup_ww_trans_le_ar ae
@@ -102,10 +103,10 @@ theorem dependency_criterion_le_ar (ae : AbstractExecution h) (hPSI : PSI ae) :
 This is the execution-level soundness direction of the paper's guarded PSI graph condition.
 No explicit LWW hypothesis is needed for these extracted dependency relations. -/
 theorem dependency_criterion_inf_eq_le_bot (ae : AbstractExecution h) (hPSI : PSI ae) :
-    let wr := ⨆ x : Var, ae.wr x
-    let ww := ⨆ x : Var, ae.ww x
+    let wr := ⨆ x : readWrite.Var, ae.wr x
+    let ww := ⨆ x : readWrite.Var, ae.ww x
     ((wr ⊔ ww)⁺ ⊔
-      (⨆ x : Var, ([h.Writes x]ᵣ ∘ᵣ Relation.ReflTransGen (wr ⊔ ww) ∘ᵣ ae.rw x)⁺)) ⊓ Eq ≤ ⊥ := by
+      (⨆ x : readWrite.Var, ([h.Writes x]ᵣ ∘ᵣ Relation.ReflTransGen (wr ⊔ ww) ∘ᵣ ae.rw x)⁺)) ⊓ Eq ≤ ⊥ := by
   intro wr ww
   calc
     _ ≤ ae.ar ⊓ Eq := by

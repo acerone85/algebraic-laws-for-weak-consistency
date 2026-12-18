@@ -24,21 +24,25 @@ public section
 
 namespace AlgebraicLaws
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
+
+section ReadWrite
+
+variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- Each write-read dependency is a visibility edge. -/
 theorem wr_le_vis (ae : AbstractExecution h) :
-    ∀ x : Var, ae.wr x ≤ ae.vis := by
+    ∀ x : readWrite.Var, ae.wr x ≤ ae.vis := by
   intro x writer reader ⟨_, ⟨⟨_, ⟨hVis, _⟩⟩, _⟩⟩
   exact hVis
 
 /-- The union of all write-read dependencies is contained in visibility. -/
 theorem wr_iSup_le_vis (ae : AbstractExecution h) :
-    let wr := ⨆ (x : Var), ae.wr x
+    let wr := ⨆ (x : readWrite.Var), ae.wr x
     wr ≤ ae.vis := by
   intro wr writer reader hWr
   unfold wr at hWr
@@ -48,13 +52,13 @@ theorem wr_iSup_le_vis (ae : AbstractExecution h) :
 
 /-- Each write-write dependency respects arbitration. -/
 theorem ww_le_ar (ae : AbstractExecution h) :
-    ∀ x : Var, ae.ww x ≤ ae.ar := by
+    ∀ x : readWrite.Var, ae.ww x ≤ ae.ar := by
   intro x writer reader ⟨hAr, _⟩
   exact hAr
 
 /-- The union of all write-write dependencies respects arbitration. -/
 theorem ww_iSup_le_ar (ae : AbstractExecution h) :
-    let ww := ⨆ (x : Var), ae.ww x
+    let ww := ⨆ (x : readWrite.Var), ae.ww x
     ww ≤ ae.ar := by
   intro ww writer reader hWw
   unfold ww at hWw
@@ -64,7 +68,7 @@ theorem ww_iSup_le_ar (ae : AbstractExecution h) :
 
 /-- An anti-dependency's target cannot be visible to its reader, by maximality
 of the read source among visible writers. No last-write-wins assumption is needed. -/
-theorem rw_le_antivis (ae : AbstractExecution h) (x : Var) :
+theorem rw_le_antivis (ae : AbstractExecution h) (x : readWrite.Var) :
     ae.rw x ≤ ae.antiVis := by
   intro reader writer ⟨_, ⟨readsFrom, ⟨hWr, hWw⟩⟩⟩
   obtain ⟨_, hLastPredecessor⟩ := hWr
@@ -95,13 +99,15 @@ theorem rw_le_antivis (ae : AbstractExecution h) (x : Var) :
 
 /-- The union of all read-write anti-dependencies is contained in anti-visibility. -/
 theorem rw_iSup_le_antivis (ae : AbstractExecution h) :
-    let rw := ⨆ (x : Var), ae.rw x
+    let rw := ⨆ (x : readWrite.Var), ae.rw x
     rw ≤ ae.antiVis := by
   intro rw writer reader hRw
   unfold rw at hRw
   simp only [iSup_apply, iSup_Prop_eq] at hRw
   obtain ⟨x, hRw⟩ := hRw
   exact rw_le_antivis ae x _ _ hRw
+
+end ReadWrite
 
 /-- In a causal execution, every nonempty visibility path is a visibility edge. -/
 theorem causal_vis_trans_le_vis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
@@ -121,8 +127,12 @@ theorem ar_trans_le_ar (ae : AbstractExecution h) :
   | tail _ hAr hInduction =>
     exact ae.ar_total_order.toIsTrans.trans _ _ _ hInduction hAr
 
+section ReadWrite
+
+variable [readWrite : ReadWriteBehaviour Behaviour]
+
 /-- A writer visible to a reader precedes every target of that reader's anti-dependencies. -/
-theorem writes_comp_vis_comp_rw_le_ar (ae : AbstractExecution h) (x : Var) :
+theorem writes_comp_vis_comp_rw_le_ar (ae : AbstractExecution h) (x : readWrite.Var) :
     [h.Writes x]ᵣ ∘ᵣ ae.vis ∘ᵣ ae.rw x ≤ ae.ar := by
   intro lhsWriter rhsWriter hComp
   obtain ⟨lhsWriter', ⟨hLhsWrites, hVisCompRw⟩⟩ := hComp
@@ -145,6 +155,8 @@ theorem writes_comp_vis_comp_rw_le_ar (ae : AbstractExecution h) (x : Var) :
   rcases hReflGenArLhsWriterReadsFrom with _ | hAr
   · exact hArReadsFromWriter
   · exact ae.ar_total_order.trans _ _ _ hAr hArReadsFromWriter
+
+end ReadWrite
 
 /-- Anti-visibility followed by visibility cannot return to its starting transaction. -/
 theorem antivis_comp_vis_irrefl (ae : AbstractExecution h) :
@@ -196,8 +208,12 @@ theorem vis_sdiff_eq_self (ae : AbstractExecution h) : ae.vis \ Eq = ae.vis := b
       rw [hEq] at hVis
       exact (AbstractExecution.vis_is_irreflexive ae).irrefl _ hVis
 
+section ReadWrite
+
+variable [readWrite : ReadWriteBehaviour Behaviour]
+
 theorem write_comp_ar_comp_write_eq_ww
-    (ae : AbstractExecution h) (x : Var) :
+    (ae : AbstractExecution h) (x : readWrite.Var) :
     [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
     ext s t
     constructor
@@ -215,7 +231,7 @@ theorem write_comp_ar_comp_write_eq_ww
       apply And.intro (And.intro rfl hWritesS)
       exists t
 
-theorem ww_comp_ww_le_ww (ae : AbstractExecution h) (x : Var) :
+theorem ww_comp_ww_le_ww (ae : AbstractExecution h) (x : readWrite.Var) :
   ae.ww x ∘ᵣ ae.ww x ≤ ae.ww x := by
   intro s t ⟨u, ⟨hWwSU, hWwUT⟩⟩
   have hWritesS := AbstractExecution.ww_lhs_is_writer _ _ _ _ hWwSU
@@ -230,8 +246,8 @@ theorem ww_comp_ww_le_ww (ae : AbstractExecution h) (x : Var) :
 
 No update-atomicity, causality, or LWW hypothesis is required. -/
 theorem wr_sup_ww_trans_le_ar (ae : AbstractExecution h) :
-    let wr := ⨆ x : Var, ae.wr x
-    let ww := ⨆ x : Var, ae.ww x
+    let wr := ⨆ x : readWrite.Var, ae.wr x
+    let ww := ⨆ x : readWrite.Var, ae.ww x
     (wr ⊔ ww)⁺ ≤ ae.ar := by
   intro wr ww
   calc
@@ -246,8 +262,8 @@ theorem wr_sup_ww_trans_le_ar (ae : AbstractExecution h) :
 
 Consequently, every dependency cycle must contain an RW anti-dependency. -/
 theorem wr_sup_ww_inf_eq_le_bot (ae : AbstractExecution h) :
-    let wr := ⨆ x : Var, ae.wr x
-    let ww := ⨆ x : Var, ae.ww x
+    let wr := ⨆ x : readWrite.Var, ae.wr x
+    let ww := ⨆ x : readWrite.Var, ae.ww x
     (wr ⊔ ww)⁺ ⊓ Eq ≤ ⊥ := by
   intro wr ww
   calc
@@ -257,6 +273,8 @@ theorem wr_sup_ww_inf_eq_le_bot (ae : AbstractExecution h) :
       exact wr_sup_ww_trans_le_ar ae
     _ ≤ ⊥ := by
       exact ar_inf_eq_le_bot ae
+
+end ReadWrite
 
 theorem ar_le_antivis (ae : AbstractExecution h) :
   ae.ar ≤ ae.antiVis := by

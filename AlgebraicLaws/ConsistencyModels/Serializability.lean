@@ -29,11 +29,11 @@ public section
 namespace AlgebraicLaws
 namespace Serializability
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable {h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val)}
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
 variable {ae : AbstractExecution h}
 
@@ -43,13 +43,15 @@ def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 /-- The identity filter on the right of arbitration in the serializability axiom. -/
 def after : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
+variable [readWrite : ReadWriteBehaviour Behaviour]
+
 /-- The union of write-read, write-write, and read-write dependencies is acyclic
 under the serializability axiom. The calculation uses the algebraic laws and
 monotonicity, without additional causality or last-write-wins assumptions. -/
 theorem wr_sup_ww_sup_rw_is_acyclic (hSatisfies : Satisfies ae before after) :
-    let wr := ⨆ (x : Var), ae.wr x
-    let ww := ⨆ (x : Var), ae.ww x
-    let rw := ⨆ (x : Var), ae.rw x
+    let wr := ⨆ (x : readWrite.Var), ae.wr x
+    let ww := ⨆ (x : readWrite.Var), ae.ww x
+    let rw := ⨆ (x : readWrite.Var), ae.rw x
     (wr ⊔ ww ⊔ rw)⁺ ⊓ Eq ≤ ⊥ := by
   intro wr ww rw
   calc

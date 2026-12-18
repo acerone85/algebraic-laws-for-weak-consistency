@@ -25,12 +25,13 @@ public section
 
 namespace AlgebraicLaws
 
-universe u v w s
+universe w s b
 
-variable {Tx : Type w} {Var : Type u} {Val : Type v} {Session : Type s}
+variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-variable (h : History (Tx := Tx) (Session := Session) (Var := Var) (Val := Val))
+variable (h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour))
 
+variable [readWrite : ReadWriteBehaviour Behaviour]
 namespace AbstractExecution
 
 variable {h}
@@ -41,14 +42,14 @@ variable (ae : AbstractExecution h)
 /-- Relates a reader of `x` to its last visible writer, with the writer as the
 left endpoint. Matching read and write values follow from last write wins. -/
 @[expose]
-def wr (x : Var) : Rel h.transactions h.transactions :=
+def wr (x : readWrite.Var) : Rel h.transactions h.transactions :=
   fun writer reader =>
-    (∃ v : Val, reader ∋[h] .read x v) ∧
+    (∃ v : readWrite.Val, reader ∋[h] .read x v) ∧
     ae.IsLastPredecessorWith (target := reader) (maxPredecessor := writer)
       (fun writer => ae.IsVisibleWriter (reader := reader) (writer := writer) x)
 
 /-- Extracted write-read edges are irreflexive, independently of last write wins. -/
-theorem wr_is_irreflexive : ∀ x : Var, Std.Irrefl (ae.wr x) := by
+theorem wr_is_irreflexive : ∀ x : readWrite.Var, Std.Irrefl (ae.wr x) := by
   intro x
   constructor
   intro t ⟨_, ⟨⟨_, hVis⟩, _⟩⟩
@@ -58,7 +59,7 @@ theorem wr_is_irreflexive : ∀ x : Var, Std.Irrefl (ae.wr x) := by
 
 /-- Under last write wins, each write-read edge has distinct endpoints and matching values. -/
 theorem wr_well_formed
-    (lww : ∀ (reader : h.transactions) (x : Var), ae.LastWriterWins reader x) :
+    (lww : ∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) :
     WrWellFormed h ae.wr := by
   intro reader writer x ⟨⟨v, hReadsV⟩, hLastPredecessor⟩
   constructor
@@ -79,7 +80,7 @@ theorem wr_well_formed
 
 /-- Under last write wins, every recorded read has a write-read source. -/
 theorem wr_read_has_source :
-    (∀ (reader : h.transactions) (x : Var), ae.LastWriterWins reader x) →
+    (∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) →
     ReadHasSource h ae.wr := by
   intro hLastWriteWins reader x v hReadsV
   unfold wr
@@ -107,12 +108,12 @@ theorem wr_single_writer_per_read :
 
 /-- Arbitration restricted to edges whose endpoints both write `x`. -/
 @[expose]
-def ww (x : Var) : Rel h.transactions h.transactions :=
+def ww (x : readWrite.Var) : Rel h.transactions h.transactions :=
   fun lhs rhs ↦
-    ae.ar lhs rhs ∧ (∃ v : Val, lhs ∋[h] .write x v) ∧ (∃ v : Val, rhs ∋[h] .write x v)
+    ae.ar lhs rhs ∧ (∃ v : readWrite.Val, lhs ∋[h] .write x v) ∧ (∃ v : readWrite.Val, rhs ∋[h] .write x v)
 
 /-- The write order is trichotomous on the writers of a fixed variable. -/
-theorem ww_is_trichotomous (x : Var) :
+theorem ww_is_trichotomous (x : readWrite.Var) :
     Std.Trichotomous (fun s t : {writer | ∃ v, writer ∋[h] .write x v} ↦ ae.ww x s t) := by
   constructor
   intro s t hNotWwST hNotWwTS
@@ -130,20 +131,20 @@ theorem ww_is_trichotomous (x : Var) :
     · exact ⟨t.property, s.property⟩
 
 /-- The write order is irreflexive on the writers of a fixed variable. -/
-theorem ww_is_irreflexive_over_writes (x : Var) :
+theorem ww_is_irreflexive_over_writes (x : readWrite.Var) :
     Std.Irrefl (α := {writer | ∃ v, writer ∋[h] .write x v}) (fun s t ↦ ae.ww x s t) := by
   constructor
   intro s ⟨hArSS, _⟩
   exact ae.ar_total_order.toIrrefl.irrefl s hArSS
 
 /-- Extracted write-write edges are irreflexive on all participating transactions. -/
-theorem ww_is_irreflexive (x : Var) : Std.Irrefl (ae.ww x) := by
+theorem ww_is_irreflexive (x : readWrite.Var) : Std.Irrefl (ae.ww x) := by
   constructor
   intro t ⟨hAr, _⟩
   exact (ae.ar_total_order.toIrrefl.irrefl _ hAr)
 
 /-- The write order is transitive on the writers of a fixed variable. -/
-theorem ww_is_transitive (x : Var) :
+theorem ww_is_transitive (x : readWrite.Var) :
     IsTrans {writer | ∃ v, writer ∋[h] .write x v} fun s t ↦ ae.ww x s t := by
   constructor
   intro s t u hWwST hWwTU
@@ -156,7 +157,7 @@ theorem ww_is_transitive (x : Var) :
     exact ⟨hSWriter, hUWriter⟩
 
 /-- The write order is a strict order on the writers of a fixed variable. -/
-theorem ww_is_strict_order (x : Var) :
+theorem ww_is_strict_order (x : readWrite.Var) :
     IsStrictOrder {writer | ∃ v, writer ∋[h] .write x v} (fun s t ↦ ae.ww x s t) := by
   exact IsStrictOrder.mk
     (toIrrefl := ww_is_irreflexive_over_writes ae x)
@@ -187,7 +188,7 @@ theorem ww_rhs_is_writer : WwRhsIsWriter h ae.ww := by
 /-- A reader is anti-dependent on a distinct writer when that writer follows
 its read source in the write order for the variable. -/
 @[expose]
-def rw (x : Var) : Rel h.transactions h.transactions :=
+def rw (x : readWrite.Var) : Rel h.transactions h.transactions :=
   fun reader writer => reader ≠ writer ∧
     ∃ readsFrom : h.transactions, ae.wr x readsFrom reader ∧
       ae.ww x readsFrom writer
@@ -197,7 +198,7 @@ def rw (x : Var) : Rel h.transactions h.transactions :=
 /-- Extracts a dependency graph over the same history from an abstract execution
 satisfying last write wins for every reader and variable. -/
 @[expose]
-def extract (lww : ∀ (reader : h.transactions) (x : Var), LastWriterWins ae reader x) :
+def extract (lww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
     DependencyGraph h where
   wr := ae.wr
   ww := ae.ww
@@ -210,8 +211,8 @@ def extract (lww : ∀ (reader : h.transactions) (x : Var), LastWriterWins ae re
 
 /-- Read-write anti-dependencies agree with those of the extracted dependency graph. -/
 theorem rw_eq_extract_rw
-    (lww : ∀ (reader : h.transactions) (x : Var), LastWriterWins ae reader x)
-    (x : Var) :
+    (lww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x)
+    (x : readWrite.Var) :
     ae.rw x = (ae.extract lww).rw x := by
   rfl
 
