@@ -13,3 +13,4 @@ import AlgebraicLaws.ConsistencyModels.ConsistentPrefix
 import AlgebraicLaws.ConsistencyModels.UpdateAtomic
 import AlgebraicLaws.ConsistencyModels.SnapshotIsolation
 import AlgebraicLaws.ConsistencyModels.ParallelSnapshotIsolation
+import AlgebraicLaws.ConsistencyModels.RedBlue
