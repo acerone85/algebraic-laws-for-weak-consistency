@@ -58,4 +58,27 @@ instance (Var : Type v) (Val : Type w) :
   read b x := b.read x
   write b x := b.write x
 
+class SerialisableMarkerBehaviour (Behaviour : Type u) where
+  serialisable : Behaviour → Prop
+
+/-- Read/write observations together with a serialisability marking. -/
+structure TransactionBehaviourWithSerialisableFlags {Var : Type v} {Val : Type w} where
+  /-- The recorded reads and writes. -/
+  transactionBehaviour : TransactionBehaviour (Var := Var) (Val := Val)
+  /-- Whether the transaction is marked as serialisable. -/
+  isSerialisable : Bool
+
+open ReadWriteBehaviour
+
+instance (Var : Type v) (Val : Type w) :
+  ReadWriteBehaviour (TransactionBehaviourWithSerialisableFlags (Var := Var) (Val := Val)) where
+  Var := Var
+  Val := Val
+  read b := read b.transactionBehaviour
+  write b := write b.transactionBehaviour
+
+instance (Var : Type v) (Val : Type w) :
+  SerialisableMarkerBehaviour (TransactionBehaviourWithSerialisableFlags (Var := Var) (Val := Val)) where
+  serialisable b := b.isSerialisable == true
+
 end AlgebraicLaws
