@@ -44,7 +44,8 @@ X-specifications as sets of guarantees, induced history-level consistency models
 | [`XSpecifications`](AlgebraicLaws/Model/XSpecifications.lean) | Specification functions, consistency guarantees, and axiom/co-axiom satisfaction predicates. |
 | [`Coaxioms`](AlgebraicLaws/Laws/Coaxioms.lean) | The co-axiom implication and the two locality-dependent laws of Figure 3(d). |
 | [`Dependencies`](AlgebraicLaws/Laws/Dependencies.lean) | Figure 3(b), endpoint-test laws for WR/WW/RW, and the relational characterization of RW. |
-| [`Abstract-execution laws`](AlgebraicLaws/Laws/AbstractExecutions.lean) | Figure 3(c): dependency inclusions, transitive closures, anti-visibility, and arbitration constraints. |
+| [`Abstract-execution laws`](AlgebraicLaws/Laws/AbstractExecutions.lean) | Dependency inclusions, anti-visibility, and arbitration laws that do not require causality. |
+| [`CausalConsistency`](AlgebraicLaws/ConsistencyModels/CausalConsistency.lean) | Visibility closure and anti-visibility composition laws assuming causal visibility. |
 | [`Serializability`](AlgebraicLaws/ConsistencyModels/Serializability.lean) | Identity filters and a calculational proof of dependency-graph acyclicity under their axiom. |
 | [`ConsistentPrefix`](AlgebraicLaws/ConsistencyModels/ConsistentPrefix.lean) | CP relation transformers, the specification-function law for the after-filter, and axiom/co-axiom consequences. |
 | [`UpdateAtomic`](AlgebraicLaws/ConsistencyModels/UpdateAtomic.lean) | Shared UA relation transformers, per-variable and aggregate visibility bounds, and writer/RW and WW/RW composition laws. |

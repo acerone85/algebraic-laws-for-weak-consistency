@@ -94,6 +94,19 @@ def Performs (t : h.transactions) (operation : Operation (Var := readWrite.Var) 
 
 end History
 
+namespace History
+
+variable [serialisableFlags : SerialisableMarkerBehaviour Behaviour]
+
+variable (h : History (Behaviour := Behaviour) (Tx := Tx) (Session := Session))
+
+/-- Transaction `t` performs the given observable operation. -/
+@[expose]
+def Serialisable (t : h.transactions) : Prop :=
+  serialisableFlags.serialisable (h.transactionBehaviour t)
+
+end History
+
 scoped notation:50 t "∋[" h "] " op:51 => History.Performs h t op
 
 namespace History

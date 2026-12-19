@@ -17,7 +17,8 @@ set_option linter.style.header false
 # Abstract-execution laws
 
 Algebraic inclusions connecting dependencies, visibility, anti-visibility, and
-arbitration. Causality is an explicit hypothesis exactly where it is required.
+arbitration, without assuming causality. Laws requiring causal visibility are
+provided by `AlgebraicLaws.ConsistencyModels.CausalConsistency`.
 -/
 
 public section
@@ -109,15 +110,6 @@ theorem rw_iSup_le_antivis (ae : AbstractExecution h) :
 
 end ReadWrite
 
-/-- In a causal execution, every nonempty visibility path is a visibility edge. -/
-theorem causal_vis_trans_le_vis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-    ae.vis⁺ ≤ ae.vis := by
-  intro s t hVisTrans
-  induction hVisTrans with
-  | single hVis => exact hVis
-  | tail _ hVis hInduction =>
-    exact hCausal.trans _ _ _ hInduction hVis
-
 /-- Every nonempty arbitration path is an arbitration edge. -/
 theorem ar_trans_le_ar (ae : AbstractExecution h) :
     ae.ar⁺ ≤ ae.ar := by
@@ -173,22 +165,6 @@ theorem vis_comp_antivis_irrefl (ae : AbstractExecution h) :
   unfold AbstractExecution.antiVis at hAntiVis
   rw [← hEq] at hAntiVis
   exact False.elim (hAntiVis hVis)
-
-/-- Causal transitivity preserves anti-visibility when visibility is appended. -/
-theorem causal_antivis_comp_vis_le_antivis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-    ae.antiVis ∘ᵣ ae.vis ≤ ae.antiVis := by
-  intro s t ⟨u, ⟨hAntiVis, hVisUT⟩⟩
-  unfold AbstractExecution.antiVis at hAntiVis
-  intro hVisTS
-  apply hAntiVis
-  exact hCausal.trans _ _ _ hVisUT hVisTS
-
-/-- Causal transitivity preserves anti-visibility when visibility is prepended. -/
-theorem causal_vis_comp_antivis_le_antivis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-    ae.vis ∘ᵣ ae.antiVis ≤ ae.antiVis := by
-  intro s t ⟨u, ⟨hVisSU, hAntiVisUT⟩⟩ hVisTS
-  apply hAntiVisUT
-  exact hCausal.trans _ _ _ hVisTS hVisSU
 
 /-- Arbitration has no identity edges. -/
 theorem ar_inf_eq_le_bot (ae : AbstractExecution h) : ae.ar ⊓ Eq ≤ ⊥ := by
@@ -282,5 +258,71 @@ theorem ar_le_antivis (ae : AbstractExecution h) :
   have hArTS := ae.vis_in_ar t s hVisTS
   have hArTT := ae.ar_total_order.trans _ _ _ hArTS hArST
   exact ae.ar_total_order.irrefl _ hArTT
+
+/-- Excluding identity edges leaves visibility followed by anti-visibility unchanged. -/
+theorem vis_comp_antivis_eq_sdiff_eq (ae : AbstractExecution h) :
+    ae.vis ∘ᵣ ae.antiVis = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
+  calc
+    _ = ae.vis ∘ᵣ ae.antiVis := rfl
+    _ = (ae.vis ∘ᵣ ae.antiVis) \ ⊥ := by rw [sdiff_bot]
+    _ = (ae.vis ∘ᵣ ae.antiVis) \ ((ae.vis ∘ᵣ ae.antiVis) ⊓ Eq) := by
+      congr
+      apply le_antisymm
+      · exact bot_le
+      · exact vis_comp_antivis_irrefl ae
+    _ = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
+      rw [sdiff_inf_self_left]
+
+/-- Identity exclusion in anti-visibility survives prepending reflexive visibility. -/
+theorem reflGen_vis_comp_antivis_sdiff_eq_le_sdiff_eq (ae : AbstractExecution h) :
+    Relation.ReflGen ae.vis ∘ᵣ (ae.antiVis \ Eq) ≤
+      (Relation.ReflGen ae.vis ∘ᵣ ae.antiVis) \ Eq := by
+  calc
+    _ = Relation.ReflGen ae.vis ∘ᵣ (ae.antiVis \ Eq) := rfl
+    _ = (ae.antiVis \ Eq) ⊔ (ae.vis ∘ᵣ (ae.antiVis \ Eq)) := by
+      rw [reflGen_comp_eq_sup]
+    _ ≤ (ae.antiVis \ Eq) ⊔ (ae.vis ∘ᵣ ae.antiVis) := by
+      gcongr
+      exact sdiff_le
+    _ = (ae.antiVis \ Eq) ⊔ ((ae.vis ∘ᵣ ae.antiVis) \ Eq) := by
+      congr
+      exact vis_comp_antivis_eq_sdiff_eq ae
+    _ = (ae.antiVis ⊔ (ae.vis ∘ᵣ ae.antiVis)) \ Eq := by
+      rw [sup_sdiff]
+    _ = (Relation.ReflGen ae.vis ∘ᵣ ae.antiVis) \ Eq := by
+      rw [reflGen_comp_eq_sup]
+
+/-- Excluding identity edges leaves anti-visibility followed by visibility unchanged. -/
+theorem antivis_comp_vis_eq_sdiff_eq (ae : AbstractExecution h) :
+    ae.antiVis ∘ᵣ ae.vis = (ae.antiVis ∘ᵣ ae.vis) \ Eq := by
+  calc
+    _ = ae.antiVis ∘ᵣ ae.vis := rfl
+    _ = (ae.antiVis ∘ᵣ ae.vis) \ ⊥ := by rw [sdiff_bot]
+    _ = (ae.antiVis ∘ᵣ ae.vis) \ ((ae.antiVis ∘ᵣ ae.vis) ⊓ Eq) := by
+      congr
+      apply le_antisymm
+      · exact bot_le
+      · exact antivis_comp_vis_irrefl ae
+    _ = (ae.antiVis ∘ᵣ ae.vis) \ Eq := by
+      rw [sdiff_inf_self_left]
+
+/-- Identity exclusion in anti-visibility survives appending reflexive visibility. -/
+theorem antivis_sdiff_eq_comp_reflGen_vis_le_sdiff_eq (ae : AbstractExecution h) :
+    (ae.antiVis \ Eq) ∘ᵣ Relation.ReflGen ae.vis ≤
+      (ae.antiVis ∘ᵣ Relation.ReflGen ae.vis) \ Eq := by
+  calc
+    _ = (ae.antiVis \ Eq) ∘ᵣ Relation.ReflGen ae.vis := rfl
+    _ = (ae.antiVis \ Eq) ⊔ ((ae.antiVis \ Eq) ∘ᵣ ae.vis) := by
+      rw [comp_reflGen_eq_sup]
+    _ ≤ (ae.antiVis \ Eq) ⊔ (ae.antiVis ∘ᵣ ae.vis) := by
+      gcongr
+      exact sdiff_le
+    _ = (ae.antiVis \ Eq) ⊔ ((ae.antiVis ∘ᵣ ae.vis) \ Eq) := by
+      congr
+      exact antivis_comp_vis_eq_sdiff_eq ae
+    _ = (ae.antiVis ⊔ (ae.antiVis ∘ᵣ ae.vis)) \ Eq := by
+      rw [sup_sdiff]
+    _ = (ae.antiVis ∘ᵣ Relation.ReflGen ae.vis) \ Eq := by
+      rw [comp_reflGen_eq_sup]
 
 end AlgebraicLaws

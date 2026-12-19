@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Rel
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Lattice
+public import Mathlib.Order.CompleteLattice.Basic
 public import Mathlib.Tactic.NthRewrite
 public import Mathlib.Tactic.GCongr
 
@@ -219,6 +220,28 @@ theorem comp_sup (r₁ r₂ r₃ : Rel α α) :
       · right
         exact hR3
 
+/-- Composition distributes over an indexed union in its right operand. -/
+theorem comp_iSup {ι : Type v} (r : Rel α α) (s : ι → Rel α α) :
+    r ∘ᵣ (⨆ i, s i) = ⨆ i, r ∘ᵣ s i := by
+  ext x y
+  simp only [Relation.Comp, iSup_apply, iSup_Prop_eq]
+  constructor
+  · rintro ⟨z, hR, i, hS⟩
+    exact ⟨i, z, hR, hS⟩
+  · rintro ⟨i, z, hR, hS⟩
+    exact ⟨z, hR, i, hS⟩
+
+/-- Composition distributes over an indexed union in its left operand. -/
+theorem iSup_comp {ι : Type v} (r : ι → Rel α α) (s : Rel α α) :
+    (⨆ i, r i) ∘ᵣ s = ⨆ i, r i ∘ᵣ s := by
+  ext x y
+  simp only [Relation.Comp, iSup_apply, iSup_Prop_eq]
+  constructor
+  · rintro ⟨z, ⟨i, hR⟩, hS⟩
+    exact ⟨i, z, hR, hS⟩
+  · rintro ⟨i, z, hR, hS⟩
+    exact ⟨z, ⟨i, hR⟩, hS⟩
+
 /-- Composition distributes over a union in its left operand. -/
 theorem sup_comp (r₁ r₂ r₃ : Rel α α) :
     (r₁ ⊔ r₂) ∘ᵣ r₃ = (r₁ ∘ᵣ r₃) ⊔ (r₂ ∘ᵣ r₃) := by
@@ -392,6 +415,18 @@ theorem reflGen_eq_eq_sup (r : Rel α α) :
   ext x y
   simp only [Relation.reflGen_iff, Pi.sup_apply, eq_comm]
   rfl
+
+/-- Composing a reflexive closure on the left allows either an identity step
+or a step in the original relation. -/
+theorem reflGen_comp_eq_sup (r s : Rel α α) :
+    Relation.ReflGen r ∘ᵣ s = s ⊔ (r ∘ᵣ s) := by
+  rw [reflGen_eq_eq_sup, sup_comp, Relation.eq_comp]
+
+/-- Composing a reflexive closure on the right allows either an identity step
+or a step in the original relation. -/
+theorem comp_reflGen_eq_sup (r s : Rel α α) :
+    r ∘ᵣ Relation.ReflGen s = r ⊔ (r ∘ᵣ s) := by
+  rw [reflGen_eq_eq_sup, comp_sup, Relation.comp_eq]
 
 theorem diagonal_idem (p : α → Prop) :
   [p]ᵣ ∘ᵣ [p]ᵣ = [p]ᵣ := by
