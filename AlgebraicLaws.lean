@@ -1,7 +1,9 @@
 import AlgebraicLaws.Relations
 import AlgebraicLaws.Model.Histories
+import AlgebraicLaws.Model.ConsistencyModels
 import AlgebraicLaws.Model.Behaviours
 import AlgebraicLaws.Model.AbstractExecutions
+import AlgebraicLaws.Model.ExecutionSpecifications
 import AlgebraicLaws.Model.DependencyGraphs
 import AlgebraicLaws.Model.Extraction
 import AlgebraicLaws.Model.XSpecifications
