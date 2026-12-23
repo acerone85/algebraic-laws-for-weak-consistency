@@ -169,11 +169,12 @@ namespace AbstractExecution
 
 variable {h}
 
+/-- Abstract executions are equal when their visibility and arbitration relations are equal. -/
 @[ext]
 theorem ext {ae1 ae2 : AbstractExecution h}
-  (hVis : ae1.vis = ae2.vis)
-  (hAr : ae1.ar = ae2.ar) :
-  ae1 = ae2 := by
+    (hVis : ae1.vis = ae2.vis)
+    (hAr : ae1.ar = ae2.ar) :
+    ae1 = ae2 := by
   cases ae1 with
   | mk vis1 ar1 vis_in_ar1 ar_total_order1 =>
     cases ae2 with
@@ -184,33 +185,32 @@ theorem ext {ae1 ae2 : AbstractExecution h}
       subst hAr
       rfl
 
+/-- A history with at most one participating transaction admits at most one abstract execution. -/
 theorem subsingleton_of_subsingleton (h : History (Tx := Tx) (Session := Session) Behaviour)
     (hSubsingleton : Subsingleton ↥h.transactions) :
     Subsingleton (AbstractExecution h) := by
-    constructor
-    intro ae1 ae2
-    obtain hAllEqTx := hSubsingleton.allEq
-    ext s t <;>
-      have hEqST := hAllEqTx s t <;>
-      subst hEqST
-    · constructor <;> intro hVisSS <;> exfalso
-      · exact (vis_is_irreflexive ae1).irrefl _ hVisSS
-      · exact (vis_is_irreflexive ae2).irrefl _ hVisSS
-    · constructor <;> intro hArSS <;> exfalso
-      · exact ae1.ar_total_order.irrefl s hArSS
-      · exact ae2.ar_total_order.irrefl s hArSS
+  constructor
+  intro ae1 ae2
+  obtain hAllEqTx := hSubsingleton.allEq
+  ext s t <;>
+    have hEqST := hAllEqTx s t <;>
+    subst hEqST
+  · constructor <;> intro hVisSS <;> exfalso
+    · exact (vis_is_irreflexive ae1).irrefl _ hVisSS
+    · exact (vis_is_irreflexive ae2).irrefl _ hVisSS
+  · constructor <;> intro hArSS <;> exfalso
+    · exact ae1.ar_total_order.irrefl s hArSS
+    · exact ae2.ar_total_order.irrefl s hArSS
 
+/-- An empty history admits at most one abstract execution. -/
 theorem subsingleton_of_isEmpty (h : History (Tx := Tx) (Session := Session) Behaviour)
     (hEmpty : IsEmpty ↥h.transactions) :
     Subsingleton (AbstractExecution h) := by
-    let : IsEmpty h.transactions := hEmpty
-    let hSubsingleton: Subsingleton h.transactions := inferInstance
-    exact subsingleton_of_subsingleton h hSubsingleton
-
+  let : IsEmpty h.transactions := hEmpty
+  let hSubsingleton : Subsingleton h.transactions := inferInstance
+  exact subsingleton_of_subsingleton h hSubsingleton
 
 end AbstractExecution
-
-
 
 namespace AbstractExecution
 

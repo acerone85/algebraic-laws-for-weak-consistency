@@ -102,9 +102,11 @@ theorem ua_iSup_wr_sup_iSup_ww_le_vis
       apply (iSup_le_iff).mpr
       exact fun _ ↦ le_refl ae.vis
 
+/-- Under update atomicity, an anti-dependency whose source writes the same variable
+is a write dependency. -/
 theorem writes_comp_rw_le_ww (x : readWrite.Var)
-  (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
-  [h.Writes x]ᵣ ∘ᵣ ae.rw x ≤ ae.ww x := by
+    (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+    [h.Writes x]ᵣ ∘ᵣ ae.rw x ≤ ae.ww x := by
   calc
     _ = [h.Writes x]ᵣ ∘ᵣ ae.rw x := rfl
     _ = ([h.Writes x]ᵣ ∘ᵣ [h.Writes x]ᵣ) ∘ᵣ ae.rw x := by
@@ -128,15 +130,17 @@ theorem writes_comp_rw_le_ww (x : readWrite.Var)
     _ ≤ [h.Writes x]ᵣ ∘ᵣ (([h.Writes x]ᵣ ∘ᵣ ae.antiVis ∘ᵣ [h.Writes x]ᵣ) \ Eq) ∘ᵣ [h.Writes x]ᵣ := by
       gcongr
       exact rw_le_antivis ae x
-    _ ≤ [h.Writes x]ᵣ  ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := by
+    _ ≤ [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := by
       gcongr
       exact coaxiom _ _ _ _ hSatisfies
     _ = ae.ww x := by
       exact write_comp_ar_comp_write_eq_ww _ x
 
+/-- Under update atomicity, a write dependency followed by an anti-dependency
+on the same variable factors through two write dependencies. -/
 theorem ww_comp_rw_le_ww_comp_ww (x : readWrite.Var)
-  (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
-  ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x ∘ᵣ ae.ww x := by
+    (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+    ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x ∘ᵣ ae.ww x := by
   calc
     _ = ae.ww x ∘ᵣ ae.rw x := rfl
     _ = (ae.ww x ∘ᵣ [h.Writes x]ᵣ) ∘ᵣ ae.rw x := by
@@ -147,9 +151,11 @@ theorem ww_comp_rw_le_ww_comp_ww (x : readWrite.Var)
       gcongr
       exact writes_comp_rw_le_ww _ hSatisfies
 
+/-- Under update atomicity, write dependencies absorb following anti-dependencies
+on the same variable. -/
 theorem ww_comp_rw_le_ww (x : readWrite.Var)
-  (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
-  ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x := by
+    (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+    ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x := by
   calc
     _ = ae.ww x ∘ᵣ ae.rw x := rfl
     _ ≤ ae.ww x ∘ᵣ ae.ww x := by

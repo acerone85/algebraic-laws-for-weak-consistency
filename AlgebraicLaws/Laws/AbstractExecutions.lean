@@ -172,6 +172,7 @@ theorem ar_inf_eq_le_bot (ae : AbstractExecution h) : ae.ar ⊓ Eq ≤ ⊥ := by
   rw [hEq] at hAr
   exact ae.ar_total_order.irrefl _ hAr
 
+/-- Excluding identity edges leaves visibility unchanged. -/
 theorem vis_sdiff_eq_self (ae : AbstractExecution h) : ae.vis \ Eq = ae.vis := by
   ext s t
   constructor
@@ -188,27 +189,29 @@ section ReadWrite
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
 
+/-- Arbitration restricted at both endpoints to writers of a variable is its write-dependency relation. -/
 theorem write_comp_ar_comp_write_eq_ww
     (ae : AbstractExecution h) (x : readWrite.Var) :
     [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
-    ext s t
+  ext s t
+  constructor
+  · intro ⟨s', ⟨hWritesS, ⟨t', ⟨hArS'T', hWritesT⟩⟩⟩⟩
+    unfold AbstractExecution.ww
+    rw [← And.left hWritesS] at hArS'T'
+    rw [And.left hWritesT] at hArS'T'
+    apply And.intro hArS'T'
     constructor
-    · intro ⟨s', ⟨hWritesS, ⟨t', ⟨hArS'T', hWritesT⟩⟩⟩⟩
-      unfold AbstractExecution.ww
-      rw [← And.left hWritesS] at hArS'T'
-      rw [And.left hWritesT] at hArS'T'
-      apply And.intro hArS'T'
-      constructor
-      · exact hWritesS.right
-      · rw [And.left hWritesT] at hWritesT
-        exact hWritesT.right
-    · intro ⟨ hAr, ⟨hWritesS, hWritesT⟩⟩
-      exists s
-      apply And.intro (And.intro rfl hWritesS)
-      exists t
+    · exact hWritesS.right
+    · rw [And.left hWritesT] at hWritesT
+      exact hWritesT.right
+  · intro ⟨hAr, ⟨hWritesS, hWritesT⟩⟩
+    exists s
+    apply And.intro (And.intro rfl hWritesS)
+    exists t
 
+/-- Write dependencies on a fixed variable are transitive. -/
 theorem ww_comp_ww_le_ww (ae : AbstractExecution h) (x : readWrite.Var) :
-  ae.ww x ∘ᵣ ae.ww x ≤ ae.ww x := by
+    ae.ww x ∘ᵣ ae.ww x ≤ ae.ww x := by
   intro s t ⟨u, ⟨hWwSU, hWwUT⟩⟩
   have hWritesS := AbstractExecution.ww_lhs_is_writer _ _ _ _ hWwSU
   have hWritesU := AbstractExecution.ww_rhs_is_writer _ _ _ _ hWwSU
@@ -252,8 +255,9 @@ theorem wr_sup_ww_inf_eq_le_bot (ae : AbstractExecution h) :
 
 end ReadWrite
 
+/-- An arbitration edge rules out visibility in the opposite direction. -/
 theorem ar_le_antivis (ae : AbstractExecution h) :
-  ae.ar ≤ ae.antiVis := by
+    ae.ar ≤ ae.antiVis := by
   intro s t hArST hVisTS
   have hArTS := ae.vis_in_ar t s hVisTS
   have hArTT := ae.ar_total_order.trans _ _ _ hArTS hArST

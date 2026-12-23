@@ -45,15 +45,17 @@ theorem causal_antivis_comp_vis_le_antivis (ae : AbstractExecution h) (hCausal :
   apply hAntiVis
   exact hCausal.trans _ _ _ hVisUT hVisTS
 
+/-- In a causal execution, anti-visibility followed by visibility is anti-visibility
+and cannot be an identity edge. -/
 theorem causal_antivis_comp_vis_le_antivis_sdiff_eq (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
     ae.antiVis ∘ᵣ ae.vis ≤ ae.antiVis \ Eq := by
-    calc
-      _ = ae.antiVis ∘ᵣ ae.vis := rfl
-      _ = (ae.antiVis ∘ᵣ ae.vis) \ Eq := by
-        exact antivis_comp_vis_eq_sdiff_eq ae
-      _ ≤ ae.antiVis \ Eq := by
-        gcongr
-        exact causal_antivis_comp_vis_le_antivis ae hCausal
+  calc
+    _ = ae.antiVis ∘ᵣ ae.vis := rfl
+    _ = (ae.antiVis ∘ᵣ ae.vis) \ Eq := by
+      exact antivis_comp_vis_eq_sdiff_eq ae
+    _ ≤ ae.antiVis \ Eq := by
+      gcongr
+      exact causal_antivis_comp_vis_le_antivis ae hCausal
 
 /-- Causal transitivity preserves anti-visibility when visibility is prepended. -/
 theorem causal_vis_comp_antivis_le_antivis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
@@ -62,8 +64,10 @@ theorem causal_vis_comp_antivis_le_antivis (ae : AbstractExecution h) (hCausal :
   apply hAntiVisUT
   exact hCausal.trans _ _ _ hVisTS hVisSU
 
+/-- In a causal execution, visibility followed by anti-visibility is anti-visibility
+and cannot be an identity edge. -/
 theorem causal_vis_comp_antivis_le_antivis_sdiff_eq (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-  ae.vis ∘ᵣ ae.antiVis ≤ ae.antiVis \ Eq := by
+    ae.vis ∘ᵣ ae.antiVis ≤ ae.antiVis \ Eq := by
   calc
     _ = ae.vis ∘ᵣ ae.antiVis := rfl
     _ = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
@@ -72,20 +76,21 @@ theorem causal_vis_comp_antivis_le_antivis_sdiff_eq (ae : AbstractExecution h) (
       gcongr
       exact causal_vis_comp_antivis_le_antivis ae hCausal
 
+/-- In a causal execution, anti-visibility excluding identity absorbs reflexive
+visibility on the left. -/
 theorem causal_antiVis_sdiff_eq_left_absorb (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
-  (Relation.ReflGen ae.vis) ∘ᵣ (ae.antiVis \ Eq) ≤ ae.antiVis \ Eq := by
+    (Relation.ReflGen ae.vis) ∘ᵣ (ae.antiVis \ Eq) ≤ ae.antiVis \ Eq := by
   calc
     _ = (Relation.ReflGen ae.vis) ∘ᵣ (ae.antiVis \ Eq) := rfl
-    _ ≤  (Relation.ReflGen ae.vis ∘ᵣ ae.antiVis) \ Eq := by
+    _ ≤ (Relation.ReflGen ae.vis ∘ᵣ ae.antiVis) \ Eq := by
       exact reflGen_vis_comp_antivis_sdiff_eq_le_sdiff_eq ae
     _ = (ae.antiVis ⊔ ae.vis ∘ᵣ ae.antiVis) \ Eq := by
       congr
-      rw[reflGen_comp_eq_sup]
+      rw [reflGen_comp_eq_sup]
     _ ≤ (ae.antiVis ⊔ ae.antiVis) \ Eq := by
       gcongr
       exact causal_vis_comp_antivis_le_antivis ae hCausal
-    _ = ae.antiVis \ Eq := by rw[sup_idem]
-
+    _ = ae.antiVis \ Eq := by rw [sup_idem]
 
 /-- In a causal execution, anti-visibility excluding identity absorbs reflexive
 visibility on the right. -/

@@ -24,6 +24,7 @@ universe w s b
 
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-abbrev ConsistencyModel :=  History (Tx := Tx) (Session := Session) Behaviour → Prop
+/-- A history-level predicate describing the histories admitted by a consistency model. -/
+abbrev ConsistencyModel := History (Tx := Tx) (Session := Session) Behaviour → Prop
 
 end AlgebraicLaws

@@ -36,6 +36,8 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 variable [serialisableMarker : SerialisableMarkerBehaviour Behaviour]
 variable {ae : AbstractExecution h}
 
+/-- Restrict a relation to paths between serialisable transactions, allowing
+read-dependency paths before and after the relation. -/
 def protect (ae : AbstractExecution h) (r : Rel h.transactions h.transactions) :=
   let wr := ⨆ (x : readWrite.Var), ae.wr x
   [h.Serialisable]ᵣ ∘ᵣ Relation.ReflTransGen wr ∘ᵣ r ∘ᵣ Relation.ReflTransGen wr ∘ᵣ [h.Serialisable]ᵣ
@@ -49,8 +51,10 @@ theorem protect_iSup {ι : Type u} (ae : AbstractExecution h)
   dsimp only
   rw [iSup_comp, comp_iSup, comp_iSup]
 
+/-- The left serialisability test in the red-blue consistency guarantee. -/
 def rb_before : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
 
+/-- The right serialisability test in the red-blue consistency guarantee. -/
 def rb_after : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
 
 /-- Every protected anti-dependency respects arbitration in a causal red-blue execution. -/
@@ -97,7 +101,6 @@ theorem protect_rw_in_ar (hCausal : ae.IsCausal) (hRB : Satisfies ae rb_before r
         diagonalTest_comp_sdiff_eq_sdiff_diagonalTest_comp]
     _ ≤ ae.ar := by
       exact coaxiom h ae rb_before rb_after hRB
-
 
 /-- The protected union of all anti-dependencies respects arbitration in a
 causal red-blue execution. -/

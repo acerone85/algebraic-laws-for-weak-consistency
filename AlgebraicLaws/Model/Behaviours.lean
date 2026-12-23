@@ -27,10 +27,16 @@ namespace AlgebraicLaws
 
 universe u v w
 
+/-- An interpretation of behaviour values as read/write observations, with associated
+variable and value types. -/
 class ReadWriteBehaviour (Behaviour : Type u) where
+  /-- The variables observed by the behaviour. -/
   Var : Type v
+  /-- The values observed or written by the behaviour. -/
   Val : Type w
+  /-- The recorded read value, or `none` when no read occurs. -/
   read : Behaviour → Var → Option Val
+  /-- The recorded write value, or `none` when no write occurs. -/
   write : Behaviour → Var → Option Val
 
 /-- An observable read or write of a value at a variable. -/
@@ -58,7 +64,9 @@ instance (Var : Type v) (Val : Type w) :
   read b x := b.read x
   write b x := b.write x
 
+/-- An interpretation of behaviour values as carrying a serialisability marking. -/
 class SerialisableMarkerBehaviour (Behaviour : Type u) where
+  /-- Whether the behaviour is marked as serialisable. -/
   serialisable : Behaviour → Prop
 
 /-- Read/write observations together with a serialisability marking. -/

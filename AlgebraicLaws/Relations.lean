@@ -12,7 +12,6 @@ public import Mathlib.Order.CompleteLattice.Basic
 public import Mathlib.Tactic.NthRewrite
 public import Mathlib.Tactic.GCongr
 
-
 set_option linter.style.header false
 
 /-!
@@ -383,17 +382,19 @@ theorem sdiff_eq_reflGen_sdiff_eq (r : Rel α α) :
       exact False.elim (hNeq rfl)
     · exact And.intro hR hNeq
 
+/-- Relation composition is monotone in both arguments. -/
 @[gcongr]
 theorem comp_mono
     {r r' : Rel α β} {s s' : Rel β γ}
     (hr : r ≤ r') (hs : s ≤ s') :
     r ∘ᵣ s ≤ r' ∘ᵣ s' := by
-    intro x y ⟨z, ⟨hR, hS⟩⟩
-    exists z
-    exact And.intro (hr x z hR)  (hs z y hS)
+  intro x y ⟨z, ⟨hR, hS⟩⟩
+  exists z
+  exact And.intro (hr x z hR) (hs z y hS)
 
+/-- A relation has no identity edges exactly when excluding identity leaves it unchanged. -/
 theorem inf_eq_le_bot_to_sdiff_eq_self (r : Rel α α) :
-  r ⊓ Eq ≤ ⊥ ↔ r \ Eq = r := by
+    r ⊓ Eq ≤ ⊥ ↔ r \ Eq = r := by
   constructor
   · intro h
     ext x y
@@ -410,6 +411,7 @@ theorem inf_eq_le_bot_to_sdiff_eq_self (r : Rel α α) :
     have ⟨_, hNeq⟩ := hR
     exact hNeq hEq
 
+/-- The reflexive closure of a relation is its union with equality. -/
 theorem reflGen_eq_eq_sup (r : Rel α α) :
     Relation.ReflGen r = Eq ⊔ r := by
   ext x y
@@ -428,8 +430,9 @@ theorem comp_reflGen_eq_sup (r s : Rel α α) :
     r ∘ᵣ Relation.ReflGen s = r ⊔ (r ∘ᵣ s) := by
   rw [reflGen_eq_eq_sup, comp_sup, Relation.comp_eq]
 
+/-- A diagonal test is idempotent under relation composition. -/
 theorem diagonal_idem (p : α → Prop) :
-  [p]ᵣ ∘ᵣ [p]ᵣ = [p]ᵣ := by
+    [p]ᵣ ∘ᵣ [p]ᵣ = [p]ᵣ := by
   ext x y
   constructor
   · intro ⟨z, ⟨hPXZ, hPZY⟩⟩
@@ -442,20 +445,22 @@ theorem diagonal_idem (p : α → Prop) :
     apply And.intro hPXY
     exact And.intro rfl hPY
 
+/-- Prepending a diagonal test can only restrict a relation. -/
 theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
-  [p]ᵣ ∘ᵣ r ≤ r := by
+    [p]ᵣ ∘ᵣ r ≤ r := by
   calc
     _ = [p]ᵣ ∘ᵣ r := rfl
     _ ≤ Eq ∘ᵣ r := by
       gcongr
       exact diagonalTest_le_Eq p
-    _ ≤ r := by rw[Relation.eq_comp]
+    _ ≤ r := by rw [Relation.eq_comp]
 
 scoped postfix:max "⁺" => Relation.TransGen
 
+/-- Transitive closure is monotone with respect to relation inclusion. -/
 @[gcongr]
 theorem trans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
-  r⁺ ≤ s⁺ := by
+    r⁺ ≤ s⁺ := by
   intro x y hRXY
   induction hRXY with
   | single hRXY =>
@@ -465,9 +470,10 @@ theorem trans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
       · exact ihSTransXZ
       · exact hRLeS _ _ hRZY
 
+/-- Reflexive transitive closure is monotone with respect to relation inclusion. -/
 @[gcongr]
 theorem reflTrans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
-  Relation.ReflTransGen r ≤ Relation.ReflTransGen s := by
+    Relation.ReflTransGen r ≤ Relation.ReflTransGen s := by
   intro x y hRXY
   induction hRXY with
   | refl => refine .refl
@@ -476,9 +482,9 @@ theorem reflTrans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
       · exact ih
       · exact hRLeS z y hRZY
 
-
+/-- A nonempty path is a single edge or an edge followed by a nonempty path. -/
 theorem trans_eq_sup_comp_trans {r : Rel α α} :
-  r⁺ = r ⊔ (r ∘ᵣ r⁺) := by
+    r⁺ = r ⊔ (r ∘ᵣ r⁺) := by
   ext x y
   constructor
   · intro hRTransXY
@@ -491,13 +497,14 @@ theorem trans_eq_sup_comp_trans {r : Rel α α} :
   · rintro (hR | hRCompRTransxy)
     · refine .single ?_
       exact hR
-    · obtain ⟨ z, ⟨ hRXZ, hRTransZY⟩⟩ := hRCompRTransxy
+    · obtain ⟨z, ⟨hRXZ, hRTransZY⟩⟩ := hRCompRTransxy
       refine .head (b := z) ?_ ?_
       · exact hRXZ
       · exact hRTransZY
 
+/-- A reflexive transitive path is an identity step or a nonempty path. -/
 theorem reflTransGen_eq_eq_sup_trans {r : Rel α α} :
-  Relation.ReflTransGen r = Eq ⊔ r⁺ := by
+    Relation.ReflTransGen r = Eq ⊔ r⁺ := by
   ext x y
   constructor
   · intro hReflTransGenXY
@@ -519,8 +526,9 @@ theorem reflTransGen_eq_eq_sup_trans {r : Rel α α} :
     · apply Relation.transGen_le_reflTransGen (r := r)
       exact hTransXY
 
+/-- An edge followed by a reflexive transitive path is exactly a nonempty path. -/
 theorem comp_reflgen_eq_trans (r : Rel α α) :
-  r ∘ᵣ Relation.ReflTransGen r = r⁺ := by
+    r ∘ᵣ Relation.ReflTransGen r = r⁺ := by
   ext x y
   constructor
   · intro ⟨z, ⟨hR, hReflTransGen⟩⟩
@@ -540,8 +548,9 @@ theorem comp_reflgen_eq_trans (r : Rel α α) :
       apply Relation.transGen_le_reflTransGen
       exact hR
 
+/-- A reflexive transitive path followed by an edge is exactly a nonempty path. -/
 theorem reflgen_comp_eq_trans (r : Rel α α) :
-  Relation.ReflTransGen r ∘ᵣ r = r⁺ := by
+    Relation.ReflTransGen r ∘ᵣ r = r⁺ := by
   ext x y
   constructor
   · intro ⟨z, ⟨hReflTransGenXZ, hRZY⟩⟩
@@ -564,11 +573,13 @@ theorem reflgen_comp_eq_trans (r : Rel α α) :
           exact hRTransXZ
         · exact hRZY
 
+/-- An initial `r` edge can be moved past alternating `s` and `r` paths
+by exchanging the order of the repeated composition. -/
 theorem comp_reflTransGen_slide (r s : Rel α α) :
-  r ∘ᵣ Relation.ReflTransGen (s ∘ᵣ r) = (Relation.ReflTransGen (r ∘ᵣ s)) ∘ᵣ r := by
+    r ∘ᵣ Relation.ReflTransGen (s ∘ᵣ r) = (Relation.ReflTransGen (r ∘ᵣ s)) ∘ᵣ r := by
   ext x y
   constructor
-  · intro ⟨z, ⟨ hRXZ, hReflTransGenZY⟩⟩
+  · intro ⟨z, ⟨hRXZ, hReflTransGenZY⟩⟩
     induction hReflTransGenZY with
     | refl =>
         exists x
