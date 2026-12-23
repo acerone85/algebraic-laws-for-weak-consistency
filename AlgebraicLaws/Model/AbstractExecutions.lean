@@ -43,7 +43,6 @@ structure AbstractExecution where
   ar_total_order : IsStrictTotalOrder h.transactions ar
 
 attribute [instance] AbstractExecution.ar_total_order
-
 namespace AbstractExecution
 
 variable {h}
@@ -165,6 +164,53 @@ theorem last_predecessor_with_is_unique
   exact hEq.symm
 
 end AbstractExecution
+
+namespace AbstractExecution
+
+variable {h}
+
+@[ext]
+theorem ext {ae1 ae2 : AbstractExecution h}
+  (hVis : ae1.vis = ae2.vis)
+  (hAr : ae1.ar = ae2.ar) :
+  ae1 = ae2 := by
+  cases ae1 with
+  | mk vis1 ar1 vis_in_ar1 ar_total_order1 =>
+    cases ae2 with
+    | mk vis2 ar2 vis_in_ar2 ar_total_order2 =>
+      dsimp only at hVis
+      dsimp only at hAr
+      subst hVis
+      subst hAr
+      rfl
+
+theorem subsingleton_of_subsingleton (h : History (Tx := Tx) (Session := Session) Behaviour)
+    (hSubsingleton : Subsingleton ↥h.transactions) :
+    Subsingleton (AbstractExecution h) := by
+    constructor
+    intro ae1 ae2
+    obtain hAllEqTx := hSubsingleton.allEq
+    ext s t <;>
+      have hEqST := hAllEqTx s t <;>
+      subst hEqST
+    · constructor <;> intro hVisSS <;> exfalso
+      · exact (vis_is_irreflexive ae1).irrefl _ hVisSS
+      · exact (vis_is_irreflexive ae2).irrefl _ hVisSS
+    · constructor <;> intro hArSS <;> exfalso
+      · exact ae1.ar_total_order.irrefl s hArSS
+      · exact ae2.ar_total_order.irrefl s hArSS
+
+theorem subsingleton_of_isEmpty (h : History (Tx := Tx) (Session := Session) Behaviour)
+    (hEmpty : IsEmpty ↥h.transactions) :
+    Subsingleton (AbstractExecution h) := by
+    let : IsEmpty h.transactions := hEmpty
+    let hSubsingleton: Subsingleton h.transactions := inferInstance
+    exact subsingleton_of_subsingleton h hSubsingleton
+
+
+end AbstractExecution
+
+
 
 namespace AbstractExecution
 
