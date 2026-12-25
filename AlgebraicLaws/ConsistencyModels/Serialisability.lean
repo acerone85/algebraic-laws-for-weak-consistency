@@ -15,9 +15,9 @@ public import Mathlib.Tactic.GCongr
 set_option linter.style.header false
 
 /-!
-# Serializability
+# Serialisability
 
-The identity filters induce the serializability axiom. Its dependency-graph
+The identity filters induce the serialisability axiom. Its dependency-graph
 acyclicity criterion is derived using the algebraic laws in a calculational proof,
 with monotonicity steps handled by `gcongr`.
 -/
@@ -27,7 +27,7 @@ attribute [local gcongr] Relation.TransGen.mono
 public section
 
 namespace AlgebraicLaws
-namespace Serializability
+namespace Serialisability
 
 universe w s b
 
@@ -37,16 +37,16 @@ variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
 variable {ae : AbstractExecution h}
 
-/-- The identity filter on the left of arbitration in the serializability axiom. -/
+/-- The identity filter on the left of arbitration in the serialisability axiom. -/
 def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
-/-- The identity filter on the right of arbitration in the serializability axiom. -/
+/-- The identity filter on the right of arbitration in the serialisability axiom. -/
 def after : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- The union of write-read, write-write, and read-write dependencies is acyclic
-under the serializability axiom. The calculation uses the algebraic laws and
+under the serialisability axiom. The calculation uses the algebraic laws and
 monotonicity, without additional causality or last-write-wins assumptions. -/
 theorem wr_sup_ww_sup_rw_is_acyclic (hSatisfies : Satisfies ae before after) :
     let wr := ⨆ (x : readWrite.Var), ae.wr x
@@ -90,5 +90,5 @@ theorem wr_sup_ww_sup_rw_is_acyclic (hSatisfies : Satisfies ae before after) :
     _ ≤ ⊥ := by
       exact ar_inf_eq_le_bot ae
 
-end Serializability
+end Serialisability
 end AlgebraicLaws
