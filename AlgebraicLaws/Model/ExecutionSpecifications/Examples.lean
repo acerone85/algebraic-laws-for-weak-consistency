@@ -47,7 +47,7 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- A shared execution witness satisfies the serialisability axiom and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  visTotalOrder ⊕ₓ ExecutionSpecification.lww
+  visTotalOrder ⊓ ExecutionSpecification.lww
 
 /-- Histories admitting an execution satisfying the serialisability specification. -/
 def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -67,11 +67,11 @@ def varNoWriteConflicts (x : readWrite.Var) :
 /-- One execution satisfies the update-atomicity axiom for every variable. -/
 def noWriteConflicts :
     ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  ⨁ₓ (x : readWrite.Var), varNoWriteConflicts x
+  ⨅ (x : readWrite.Var), varNoWriteConflicts x
 
 /-- A shared execution witness satisfies update atomicity and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  noWriteConflicts ⊕ₓ ExecutionSpecification.lww
+  noWriteConflicts ⊓ ExecutionSpecification.lww
 
 /-- Histories admitting an execution satisfying the update-atomicity specification. -/
 def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
