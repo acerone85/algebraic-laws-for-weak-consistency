@@ -36,9 +36,11 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 variable {ae : AbstractExecution h}
 
 /-- The filter selecting writers of `x` before arbitration in the update-atomicity axiom. -/
+@[expose]
 def ua_before (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- The filter selecting writers of `x` after arbitration in the update-atomicity axiom. -/
+@[expose]
 def ua_after (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- Update atomicity for `x` makes every write-write dependency on `x` visible. -/

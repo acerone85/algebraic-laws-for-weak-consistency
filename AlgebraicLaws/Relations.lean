@@ -77,7 +77,7 @@ scoped notation:max "[" p "]ᵣ" => diagonalTest p
 variable {α : Type u}
 
 /-- Testing the always-true predicate gives the identity relation. -/
-theorem diagonal_top : [fun _ : α => True]ᵣ = Eq := by
+theorem diagonal_top : [(⊤ : α → Prop)]ᵣ = Eq := by
   ext x y
   constructor
   · intro ⟨hEq, _⟩
@@ -612,5 +612,12 @@ theorem comp_reflTransGen_comp_eq_transGen (r s : Rel α α) :
     _ = Relation.ReflTransGen (r ∘ᵣ s) ∘ᵣ (r ∘ᵣ s) := by
       simp only [← Relation.comp_assoc, comp_reflTransGen_slide]
     _ = (r ∘ᵣ s)⁺ := by rw [reflgen_comp_eq_trans]
+
+@[gcongr]
+theorem diagonalTest_mono {p q : α → Prop} (hPQ : p ≤ q) :
+    [p]ᵣ ≤ [q]ᵣ := by
+  intro s t ⟨hEq, hP⟩
+  apply And.intro hEq
+  exact hPQ s hP
 
 end AlgebraicLaws

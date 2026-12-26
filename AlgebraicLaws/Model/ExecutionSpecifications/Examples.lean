@@ -9,7 +9,6 @@ public import AlgebraicLaws.Model.ExecutionSpecifications.Basic
 public import AlgebraicLaws.ConsistencyModels.Serialisability
 public import AlgebraicLaws.ConsistencyModels.UpdateAtomic
 
-
 set_option linter.style.header false
 
 /-!
@@ -27,9 +26,9 @@ universe w s b
 
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
-namespace ExecutionSpecification
-
 variable [readWrite : ReadWriteBehaviour Behaviour]
+
+namespace ExecutionSpecification
 
 /-- Every read in the execution satisfies last write wins. -/
 def lww : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -43,8 +42,6 @@ namespace Serialisability
 def visTotalOrder : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
   fun ⟨_, ae⟩ ↦ Satisfies ae Serialisability.before Serialisability.after
 
-variable [readWrite : ReadWriteBehaviour Behaviour]
-
 /-- A shared execution witness satisfies the serialisability axiom and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
   visTotalOrder ⊓ ExecutionSpecification.lww
@@ -56,8 +53,6 @@ def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behav
 end Serialisability
 
 namespace UpdateAtomic
-
-variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- Writers of `x` are ordered by visibility according to arbitration. -/
 def varNoWriteConflicts (x : readWrite.Var) :
@@ -78,5 +73,31 @@ def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behav
   modelOf specification
 
 end UpdateAtomic
+
+abbrev SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+abbrev UA := UpdateAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+
+/-- Every serialisable history belongs to the update-atomic consistency model. -/
+theorem ser_le_ua :
+  let SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let UA := UpdateAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  SER ≤ UA := by
+  intro SER UA
+  apply modelOf_monotone
+  unfold Serialisability.specification
+  unfold UpdateAtomic.specification
+  gcongr
+  unfold Serialisability.visTotalOrder
+  unfold UpdateAtomic.noWriteConflicts
+  unfold UpdateAtomic.varNoWriteConflicts
+  simp only [le_iInf_iff]
+  intro x ⟨h, ae⟩ hSer
+  dsimp only [Satisfies, Serialisability.before, Serialisability.after] at hSer
+  dsimp only [Satisfies, UpdateAtomic.ua_before, UpdateAtomic.ua_after]
+  calc
+    _ = [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := rfl
+    _ ≤ Eq ∘ᵣ ae.ar ∘ᵣ Eq := by
+      gcongr <;> exact diagonalTest_le_Eq _
+    _ ≤ ae.vis := hSer
 
 end AlgebraicLaws

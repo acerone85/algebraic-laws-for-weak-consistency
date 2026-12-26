@@ -38,9 +38,11 @@ variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 variable {ae : AbstractExecution h}
 
 /-- The identity filter on the left of arbitration in the serialisability axiom. -/
+@[expose]
 def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The identity filter on the right of arbitration in the serialisability axiom. -/
+@[expose]
 def after : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 variable [readWrite : ReadWriteBehaviour Behaviour]

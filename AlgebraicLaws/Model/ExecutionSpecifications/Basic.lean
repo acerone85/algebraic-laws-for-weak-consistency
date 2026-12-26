@@ -80,6 +80,17 @@ theorem not_inf_modelOf_le_modelOf_inf
   · exists ae1
   · exists ae2
 
+@[gcongr]
+theorem modelOf_monotone :
+  ∀ es1 es2 : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour),
+    es1 ≤ es2 → modelOf es1 ≤ modelOf es2 := by
+  intro es1 es2 hLe
+  calc
+    _ = modelOf es1 := rfl
+    _ = modelOf (es1 ⊓ es2) := by rw[inf_eq_left.mpr hLe]
+    _ ≤ modelOf es1 ⊓ modelOf es2 := modelOf_inf_le _ _
+    _ ≤ modelOf es2 := inf_le_right
+
 /-- Some history admits distinct abstract executions exactly when the behaviour and
 session types are nonempty and the transaction type has two distinct elements.
 
