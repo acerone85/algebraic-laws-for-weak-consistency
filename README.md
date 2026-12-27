@@ -19,7 +19,8 @@ The formalization currently includes:
 - Dependency graphs with write-read (WR) and write-write (WW) relations, their well-formedness laws, and derived read-write (RW) anti-dependencies.
 - Extraction of a well-formed dependency graph from an abstract execution satisfying LWW for every reader and variable. This construction does not require causality.
 - Specification functions with preservation of binary unions and a decomposition into singleton images, together with bundled consistency guarantees and axiom/co-axiom satisfaction predicates.
-- Generic consistency models as predicates on histories, and execution specifications as predicates on histories bundled with abstract executions. `modelOf` admits histories with a satisfying execution witness. Execution specifications use the standard pointwise lattice operations `⊓` and `⨅`. Applying `modelOf` to a binary or indexed infimum gives a subset of the corresponding infimum of models. The reverse binary inclusion can fail when a history admits distinct executions; the indexed separation holds for every nontrivial index type with decidable equality. Such a history exists exactly when the behaviour and session types are nonempty and the transaction type is nontrivial.
+- Generic consistency models as predicates on histories, and execution specifications as predicates on histories bundled with abstract executions. `modelOf` admits histories with a satisfying execution witness and is monotone with respect to specification implication. Execution specifications use the standard pointwise lattice operations `⊓` and `⨅`. Applying `modelOf` to a binary or indexed infimum gives a subset of the corresponding infimum of models. The reverse binary inclusion can fail when a history admits distinct executions; the indexed separation holds for every nontrivial index type with decidable equality. Such a history exists exactly when the behaviour and session types are nonempty and the transaction type is nontrivial.
+- Named execution specifications and induced history-level models for serialisability, update atomicity, causal visibility, and consistent prefix. The inclusions `SER ≤ UA` and `SER ≤ CC` are proved by lifting implications between execution specifications and reusing the same execution witness. The current causal specification combines transitive visibility with LWW; session-order preservation is not an implicit requirement.
 - All algebraic laws of Figure 3: diagonal-test laws (a), dependency laws (b), abstract-execution laws (c), and guarantee-induced laws (d). Some laws are established as stronger equalities, and the defining inclusions for abstract executions and axiom satisfaction are supplied by their definitions.
 - One-sided and two-sided endpoint-test laws for WR, WW, and RW, identity-edge removal, and the relational characterization of RW using converse WR and WW.
 - The co-axiom implication for arbitrary relation transformers, plus the two locality-dependent laws for specification functions.
@@ -31,7 +32,7 @@ The formalization currently includes:
 
 Assumptions are explicit in the theorem statements. Within Figure 3, causality is needed for (c.4), (c.8), and (c.9). None of the laws needs an explicit LWW hypothesis with the current dependency definitions: WR already selects the last visible writer. LWW is required when constructing a well-formed dependency graph, to guarantee read-source existence and agreement between read and written values. This distinction does not establish independence from conflict resolution, since last-writer maximality is built into WR.
 
-Named history-level models built from the existing guarantees, their inclusion and strictness results, graph-based history semantics, and the weak and strong correspondence results remain to be completed. The generic execution-specification semantics is already in place; X-specifications as sets of guarantees remain to be formalized.
+History-level SI, PSI, and RedBlue models, further model inclusions and strictness results, graph-based history semantics, and the weak and strong correspondence results remain to be completed. The generic execution-specification semantics and initial named models are already in place; X-specifications as sets of guarantees remain to be formalized.
 
 ## Source layout
 
@@ -45,19 +46,21 @@ Named history-level models built from the existing guarantees, their inclusion a
 | [`Extraction`](AlgebraicLaws/Model/Extraction.lean) | Extracted WR and WW relations, their correctness proofs, and `AbstractExecution.extract`. |
 | [`XSpecifications`](AlgebraicLaws/Model/XSpecifications.lean) | Specification functions, consistency guarantees, and axiom/co-axiom satisfaction predicates. |
 | [`ConsistencyModels`](AlgebraicLaws/Model/ConsistencyModels.lean) | Generic history-level consistency models, ordered by pointwise implication. |
-| [`ExecutionSpecifications`](AlgebraicLaws/Model/ExecutionSpecifications.lean) | Bundled execution witnesses, induced consistency models, infima of execution specifications, model-inclusion and separation results, and the existence of histories admitting distinct executions. |
+| [`ExecutionSpecifications`](AlgebraicLaws/Model/ExecutionSpecifications.lean) | Umbrella import for the execution-specification definitions and examples. |
+| [`ExecutionSpecifications.Basic`](AlgebraicLaws/Model/ExecutionSpecifications/Basic.lean) | Bundled execution witnesses, induced models, monotonicity, infimum-inclusion and separation results, and the existence of histories admitting distinct executions. |
+| [`ExecutionSpecifications.Examples`](AlgebraicLaws/Model/ExecutionSpecifications/Examples.lean) | Named SER, UA, CC, and CP specifications and history-level models; proofs of `SER ≤ UA` and `SER ≤ CC`. |
 | [`Coaxioms`](AlgebraicLaws/Laws/Coaxioms.lean) | The co-axiom implication and the two locality-dependent laws of Figure 3(d). |
 | [`Dependencies`](AlgebraicLaws/Laws/Dependencies.lean) | Figure 3(b), endpoint-test laws for WR/WW/RW, and the relational characterization of RW. |
 | [`Abstract-execution laws`](AlgebraicLaws/Laws/AbstractExecutions.lean) | Dependency inclusions, anti-visibility, and arbitration laws that do not require causality. |
 | [`CausalConsistency`](AlgebraicLaws/ConsistencyModels/CausalConsistency.lean) | Visibility closure, anti-visibility composition, and left/right absorption laws under causal visibility. |
-| [`Serialisability`](AlgebraicLaws/ConsistencyModels/Serialisability.lean) | Identity filters and a calculational proof of dependency-graph acyclicity under their axiom. |
+| [`Serialisability`](AlgebraicLaws/ConsistencyModels/Serialisability.lean) | Identity filters, the equivalence between their axiom and `AR ≤ VIS`, and a calculational proof of dependency-graph acyclicity. |
 | [`ConsistentPrefix`](AlgebraicLaws/ConsistencyModels/ConsistentPrefix.lean) | CP relation transformers, the specification-function law for the after-filter, and axiom/co-axiom consequences. |
 | [`UpdateAtomic`](AlgebraicLaws/ConsistencyModels/UpdateAtomic.lean) | Shared UA relation transformers, per-variable and aggregate visibility bounds, and writer/RW and WW/RW composition laws. |
 | [`SnapshotIsolation`](AlgebraicLaws/ConsistencyModels/SnapshotIsolation.lean) | The shared CP and UA axioms and the SI dependency-cycle theorem underlying Fekete's robustness criterion. |
 | [`ParallelSnapshotIsolation`](AlgebraicLaws/ConsistencyModels/ParallelSnapshotIsolation.lean) | PSI constraints, the guarded per-object arbitration bound, and the combined criterion with its identity-edge exclusion corollary. |
 | [`RedBlue`](AlgebraicLaws/ConsistencyModels/RedBlue.lean) | Marking-based filters, protection of dependency relations, indexed-union preservation, arbitration bounds, and the RedBlue acyclicity criterion. |
 
-Dependencies flow from general relation infrastructure to model definitions and then to algebraic laws: `Relations → Model → Laws → ConsistencyModels`. The relation module has no dependency on the execution models. [`AlgebraicLaws.lean`](AlgebraicLaws.lean) is the umbrella import.
+General relation infrastructure supports the foundational model definitions, algebraic laws, and concrete consistency-model results. The execution-specification examples import concrete model guarantees to assemble history-level models and compare them. Thus the `Model` directory contains both foundational definitions and examples that depend on later layers. The relation module has no dependency on the execution models. [`AlgebraicLaws.lean`](AlgebraicLaws.lean) is the umbrella import.
 
 ## Building
 
@@ -80,17 +83,16 @@ For interactive development, open the repository in VS Code with the Lean 4 exte
 
 ## Planned development
 
-The next phase connects the existing execution-level laws to history-level models. The aim is to complete a representative SI/PSI development before strong correspondence, then expand the model comparisons and anomaly catalogue afterwards.
+Remaining developments include:
 
-1. **Complete the execution-specification API.** Add a membership characterization for `modelOf` and prove that implication between execution specifications induces inclusion between their consistency models.
-2. **Define named specifications and induced models.** Reuse the existing guarantees for causal consistency, UA, CP, serialisability, SI, PSI, and RedBlue. Assemble the intended LWW, causality, and session requirements explicitly. Formalize the paper's restricted X-specifications as sets of guarantees within the general execution-specification semantics.
-3. **Establish model inclusions.** Start with execution-level implications that reuse the same witness, then lift them to history-level inclusions. Keep these separate from inclusions whose proofs may require changing execution witnesses.
-4. **Lift the acyclicity criteria to histories.** Define G-specifications and their induced history-level models. Use extraction and the existing algebraic criteria to prove weak correspondence: inclusion of each covered X-model in the corresponding G-model. Membership supplies a suitable dependency-graph witness; it does not assert the criterion for every graph over the history.
-5. **Complete an SI/PSI milestone.** Define both history-level models, prove their inclusion, lift their existing graph criteria, and check one separating anomaly to establish strictness. Prove acceptance by constructing a satisfying execution and rejection by ruling out every execution witness.
-6. **Prove strong correspondence.** For the paper's covered class of specifications, formalize the fixed-point constraint system and reconstruct abstract executions from dependency graphs under the appropriate hypotheses. The SI/PSI milestone precedes this step; the full anomaly catalogue is not a prerequisite.
-7. **Expand comparisons and the anomaly catalogue.** Reuse concrete histories across model-specific acceptance and rejection results, and use separating histories to establish further strict inclusions. Apply strong correspondence where it simplifies membership proofs.
+- Further named execution specifications and induced models, including SI, PSI, and RedBlue, with their LWW, causality, and session assumptions explicit.
+- Further model inclusions, distinguishing proofs that reuse an execution witness from proofs that require a different witness.
+- The paper's restricted X-specifications as sets of guarantees within the general execution-specification semantics.
+- Graph specifications and their induced history-level models. Extraction and the existing acyclicity criteria will support weak correspondence: inclusion of covered X-models in the corresponding G-models.
+- Strong correspondence for the paper's covered class of specifications, using the fixed-point constraint system to reconstruct abstract executions from dependency graphs under the appropriate hypotheses.
+- Concrete anomaly histories with acceptance and rejection results, including separating examples for strict model inclusions. Acceptance requires a satisfying execution witness; rejection must rule out every witness.
 
-A further planned development is a semantics of Snapshot Isolation derived from Berenson et al., [*A Critique of ANSI SQL Isolation Levels* (1995)](https://arxiv.org/abs/cs/0701157), together with a proof of correspondence with the SI X-specification. The observable-history projection and assumptions will be explicit, distinguishing soundness from completeness. This is separate from the SI/PSI milestone above.
+A further planned development is a semantics of Snapshot Isolation derived from Berenson et al., [*A Critique of ANSI SQL Isolation Levels* (1995)](https://arxiv.org/abs/cs/0701157), together with a proof of correspondence with the SI X-specification. The observable-history projection and assumptions will be explicit, distinguishing soundness from completeness. This is separate from the existing execution-level SI acyclicity result.
 
 Definitions and proof interfaces may evolve as the formalization progresses. The current development uses finite histories with arbitrary behaviour representations. Read/write dependencies and LWW require the `ReadWriteBehaviour` interface; the general visibility, arbitration, and co-axiom laws do not.
 

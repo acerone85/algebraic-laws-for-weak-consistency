@@ -34,9 +34,11 @@ variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 variable {ae : AbstractExecution h}
 
 /-- The identity filter before arbitration in the consistent-prefix axiom. -/
+@[expose]
 def cp_before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The visibility filter after arbitration in the consistent-prefix axiom, excluding identity. -/
+@[expose]
 def cp_after : RelationFunction (Tx := h.transactions) := fun r ↦ r \ Eq
 
 /-- Removing identity edges is a specification function. -/
@@ -64,6 +66,22 @@ theorem cp_axiom (hSatisfies : Satisfies ae cp_before cp_after) :
       rw [Relation.eq_comp]
     _ ≤ ae.vis := by
       exact hSatisfies
+
+theorem ar_comp_vis_le_vis :
+  Satisfies ae cp_before cp_after ↔ ae.ar ∘ᵣ ae.vis ≤ ae.vis := by
+  constructor
+  · exact cp_axiom
+  · dsimp only [Satisfies, cp_before, cp_after]
+    intro hArVisLeVis
+    calc
+    _ = Eq ∘ᵣ ae.ar ∘ᵣ (ae.vis \ Eq) := rfl
+    _ = ae.ar ∘ᵣ (ae.vis \ Eq) := by
+      rw [Relation.eq_comp]
+    _ ≤ ae.ar ∘ᵣ ae.vis := by
+      gcongr
+      exact sdiff_le
+    _ ≤ ae.vis := hArVisLeVis
+
 
 /-- A visibility edge followed by an anti-dependency is an arbitration edge under CP.
 

@@ -132,30 +132,56 @@ theorem ser_le_ua :
       gcongr <;> exact diagonalTest_le_Eq _
     _ ≤ ae.vis := hSer
 
-/-- Every serialisable history belongs to the causal consistency model. -/
+theorem ser_le_cp :
+  let SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let CP := ConsistentPrefix.model  (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  SER ≤ CP := by
+  intro SER CP
+  apply modelOf_monotone
+  dsimp only [Serialisability.specification, ConsistentPrefix.specification]
+  gcongr
+  intro ⟨h, ae⟩
+  dsimp only [Serialisability.visTotalOrder, ConsistentPrefix.consistentPrefix]
+  intro hSer
+  obtain hArLeVis := Serialisability.ar_le_vis.mp hSer
+  apply ConsistentPrefix.ar_comp_vis_le_vis.mpr
+  calc
+    _ = ae.ar ∘ᵣ ae.vis := rfl
+    _ ≤ ae.ar ∘ᵣ ae.ar := by
+      gcongr
+      exact ae.vis_in_ar
+    _ ≤ ae.ar := by
+      exact isTrans_iff_comp_le_self.mp ae.ar_total_order.toIsTrans
+    _ ≤ ae.vis := hArLeVis
+
+theorem cp_le_cc :
+  let CP := ConsistentPrefix.model  (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let CC := CausalConsistency.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  CP ≤ CC := by
+  intro CC CP
+  dsimp only [CC, CP]
+  apply modelOf_monotone
+  dsimp only [ConsistentPrefix.specification, CausalConsistency.specification]
+  gcongr
+  intro ⟨h, ae⟩ hConsistentPrefix
+  obtain hArVisLeVis := ConsistentPrefix.cp_axiom hConsistentPrefix
+  dsimp only[CausalConsistency.transitiveVis, AbstractExecution.IsCausal]
+  apply isTrans_iff_comp_le_self.mpr
+  calc
+    _ =  ae.vis ∘ᵣ ae.vis := rfl
+    _ ≤ ae.ar ∘ᵣ ae.vis := by
+      gcongr
+      exact ae.vis_in_ar
+    _ ≤ ae.vis := hArVisLeVis
+
+
 theorem ser_le_cc :
   let SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
   let CC := CausalConsistency.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
   SER ≤ CC := by
-  intro SER CC
-  apply modelOf_monotone
-  dsimp only [Serialisability.specification, CausalConsistency.specification]
-  gcongr
-  intro ⟨h, ae⟩
-  dsimp only [
-    Serialisability.visTotalOrder,
-    CausalConsistency.transitiveVis,
-    AbstractExecution.IsCausal
-  ]
-  intro hSer
-  have hArLeVis := Serialisability.ar_le_vis.mp hSer
-  apply isTrans_iff_comp_le_self.mpr
-  calc
-    _ = ae.vis ∘ᵣ ae.vis := rfl
-    _ ≤ ae.ar ∘ᵣ ae.ar := by
-      gcongr <;> exact ae.vis_in_ar
-    _ ≤ ae.ar := by
-      exact isTrans_iff_comp_le_self.mp ae.ar_total_order.toIsTrans
-    _ ≤ ae.vis := hArLeVis
+  apply le_trans
+  · exact ser_le_cp
+  · exact cp_le_cc
+
 
 end AlgebraicLaws
