@@ -8,6 +8,8 @@ module
 public import AlgebraicLaws.Model.ExecutionSpecifications.Basic
 public import AlgebraicLaws.ConsistencyModels.Serialisability
 public import AlgebraicLaws.ConsistencyModels.UpdateAtomic
+public import AlgebraicLaws.ConsistencyModels.ConsistentPrefix
+
 
 set_option linter.style.header false
 
@@ -74,8 +76,38 @@ def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behav
 
 end UpdateAtomic
 
+namespace CausalConsistency
+
+def transitiveVis :
+  ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  fun ⟨_, ae⟩ ↦ ae.IsCausal
+
+def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  transitiveVis ⊓ ExecutionSpecification.lww
+
+def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  modelOf specification
+
+end CausalConsistency
+
+namespace ConsistentPrefix
+
+def consistentPrefix :
+  ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  fun ⟨_, ae⟩ ↦ Satisfies ae cp_before cp_after
+
+def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  consistentPrefix  ⊓ ExecutionSpecification.lww
+
+def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  modelOf specification
+
+end ConsistentPrefix
+
 abbrev SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
 abbrev UA := UpdateAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+abbrev CC := CausalConsistency.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+abbrev CP := ConsistentPrefix.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
 
 /-- Every serialisable history belongs to the update-atomic consistency model. -/
 theorem ser_le_ua :
@@ -99,5 +131,31 @@ theorem ser_le_ua :
     _ ≤ Eq ∘ᵣ ae.ar ∘ᵣ Eq := by
       gcongr <;> exact diagonalTest_le_Eq _
     _ ≤ ae.vis := hSer
+
+/-- Every serialisable history belongs to the causal consistency model. -/
+theorem ser_le_cc :
+  let SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let CC := CausalConsistency.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  SER ≤ CC := by
+  intro SER CC
+  apply modelOf_monotone
+  dsimp only [Serialisability.specification, CausalConsistency.specification]
+  gcongr
+  intro ⟨h, ae⟩
+  dsimp only [
+    Serialisability.visTotalOrder,
+    CausalConsistency.transitiveVis,
+    AbstractExecution.IsCausal
+  ]
+  intro hSer
+  have hArLeVis := Serialisability.ar_le_vis.mp hSer
+  apply isTrans_iff_comp_le_self.mpr
+  calc
+    _ = ae.vis ∘ᵣ ae.vis := rfl
+    _ ≤ ae.ar ∘ᵣ ae.ar := by
+      gcongr <;> exact ae.vis_in_ar
+    _ ≤ ae.ar := by
+      exact isTrans_iff_comp_le_self.mp ae.ar_total_order.toIsTrans
+    _ ≤ ae.vis := hArLeVis
 
 end AlgebraicLaws

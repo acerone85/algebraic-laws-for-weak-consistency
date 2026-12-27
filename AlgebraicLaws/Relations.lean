@@ -88,7 +88,7 @@ theorem diagonal_top : [(⊤ : α → Prop)]ᵣ = Eq := by
     · simp
 
 /-- Testing the always-false predicate gives the empty relation. -/
-theorem diagonal_bot : [fun _ : α => False]ᵣ = ⊥ := by
+theorem diagonal_bot : [(⊥ : α → Prop)]ᵣ = ⊥ := by
   ext x y
   constructor
   · intro ⟨_, hFalse⟩
@@ -619,5 +619,17 @@ theorem diagonalTest_mono {p q : α → Prop} (hPQ : p ≤ q) :
   intro s t ⟨hEq, hP⟩
   apply And.intro hEq
   exact hPQ s hP
+
+theorem isTrans_iff_comp_le_self {r : Rel α α} :
+  IsTrans α r ↔ r ∘ᵣ r ≤ r := by
+  constructor
+  · intro hTrans x y ⟨z, ⟨hRXZ, hRZY⟩⟩
+    exact hTrans.trans x z y hRXZ hRZY
+  · intro hComp
+    constructor
+    intro x y z hRXY hRYZ
+    refine hComp x z ?_
+    exists y
+
 
 end AlgebraicLaws

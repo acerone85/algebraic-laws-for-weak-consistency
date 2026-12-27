@@ -45,6 +45,12 @@ def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 @[expose]
 def after : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
+/-- The serialisability axiom is equivalent to arbitration being included in visibility. -/
+theorem ar_le_vis :
+    Satisfies ae before after ↔ ae.ar ≤ ae.vis := by
+  dsimp only [Satisfies, before, after]
+  constructor <;> simp [Relation.eq_comp]
+
 variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- The union of write-read, write-write, and read-write dependencies is acyclic
