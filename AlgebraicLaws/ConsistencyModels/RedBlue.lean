@@ -57,6 +57,13 @@ def rb_before : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialis
 /-- The right serialisability test in the red-blue consistency guarantee. -/
 def rb_after : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
 
+omit readWrite in
+/-- The RedBlue axiom requires arbitration between marked transactions to be visible. -/
+theorem satisfies_iff_serialisable_comp_ar_comp_serialisable_le_vis :
+    Satisfies ae rb_before rb_after ↔
+      [h.Serialisable]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Serialisable]ᵣ ≤ ae.vis := by
+  rfl
+
 /-- Every protected anti-dependency respects arbitration in a causal red-blue execution. -/
 theorem protect_rw_in_ar (hCausal : ae.IsCausal) (hRB : Satisfies ae rb_before rb_after) :
     ∀ x : readWrite.Var, protect ae (ae.rw x) ≤ ae.ar := by
