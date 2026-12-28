@@ -40,6 +40,7 @@ variable {ae : AbstractExecution h}
 /-- The causality and update-atomicity constraints of parallel snapshot isolation.
 
 LWW remains a separate validity requirement on the abstract execution. -/
+@[expose]
 def PSI (ae : AbstractExecution h) :=
   ae.IsCausal ∧ ∀ x : readWrite.Var, Satisfies ae (ua_before x) (ua_after x)
 
