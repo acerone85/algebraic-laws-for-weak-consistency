@@ -28,9 +28,9 @@ variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 theorem cosatisfies_of_satisfies :
     ∀ (h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session))
       (ae : AbstractExecution h)
-      (before after : SpecificationFunction (Tx := h.transactions)),
-    Satisfies (h := h) ae before after → Cosatisfies (h := h) ae before after := by
-  intro h ae before after hSatisfies
+      (cg : ConsistencyGuarantee (Tx := h.transactions)),
+    Satisfies (h := h) ae cg → Cosatisfies (h := h) ae cg := by
+  intro h ae cg hSatisfies
   unfold Satisfies at hSatisfies
   unfold Cosatisfies
   intro s t hCosatisfies
@@ -40,7 +40,7 @@ theorem cosatisfies_of_satisfies :
   · exact hArST
   · contradiction
   · obtain ⟨s', hAfterSS', ⟨t', hAntivisS'T', hBeforeT'T⟩⟩ := hCosatisfies
-    have hComp : (before ae.vis ∘ᵣ ae.ar ∘ᵣ after ae.vis) t' s' := by
+    have hComp : (cg.before ae.vis ∘ᵣ ae.ar ∘ᵣ cg.after ae.vis) t' s' := by
       exists t
       constructor
       · exact hBeforeT'T
@@ -48,12 +48,48 @@ theorem cosatisfies_of_satisfies :
     have hVisT'S' := (hSatisfies t' s') hComp
     contradiction
 
+/-- The co-axiom implies its axiom for an arbitrary consistency guarantee. -/
+theorem satisfies_of_cosatisfies
+    {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
+    (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions))
+    (hCosatisfies : Cosatisfies ae cg) : Satisfies ae cg := by
+  classical
+  intro s t ⟨u, ⟨hBefore, ⟨v, ⟨hAr, hAfter⟩⟩⟩⟩
+  dsimp only [Cosatisfies] at hCosatisfies
+  by_cases hVisST : ae.vis s t
+  · exact hVisST
+  · have hAntivis : ae.antiVis t s := by
+      dsimp only [AbstractExecution.antiVis]
+      exact hVisST
+    have hNeq : u ≠ v := by
+      intro hEqUV
+      rw [hEqUV] at hAr
+      exact ae.ar_total_order.irrefl v hAr
+    exfalso
+    apply ae.ar_total_order.irrefl v
+    refine ae.ar_total_order.toIsTrans.trans _ _ _ ?_ hAr
+    apply hCosatisfies
+    constructor
+    · exists t
+      apply And.intro hAfter
+      exists s
+    · exact hNeq.symm
+
+/-- An axiom and its co-axiom are equivalent, without locality, causality or LWW. -/
+theorem satisfies_iff_cosatisfies
+    {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
+    (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions)) :
+    Satisfies ae cg ↔ Cosatisfies ae cg := by
+  constructor
+  · exact cosatisfies_of_satisfies h ae cg
+  · exact satisfies_of_cosatisfies ae cg
+
 /-- Arbitration followed by the after relation and anti-visibility remains anti-visible
 when the reversed endpoints match the before mask. Locality of before supplies
 the missing guarantee edge; neither causality nor last write wins is required. -/
 theorem ar_comp_after_comp_antiVis_inf_before_top_flip_le_antiVis
     (ae : AbstractExecution h) (cg : ConsistencyGuarantee) [IsLocal cg.before]
-    (hSatisfies : Satisfies ae cg.before cg.after) :
+    (hSatisfies : Satisfies ae cg) :
     (ae.ar ∘ᵣ cg.after ae.vis ∘ᵣ ae.antiVis) ⊓ (cg.before ⊤)ᵀ ≤ ae.antiVis := by
   intro s t hAll hVisTS
   obtain ⟨hComp, hBeforeTopTS⟩ := hAll
@@ -66,7 +102,7 @@ theorem ar_comp_after_comp_antiVis_inf_before_top_flip_le_antiVis
     rw [hEq] at hArSS'
     exact ae.ar_total_order.irrefl _ hArSS'
   have hARS'S : ae.ar s' s := by
-    apply cosatisfies_of_satisfies h ae cg.before cg.after hSatisfies
+    apply cosatisfies_of_satisfies h ae cg hSatisfies
     constructor
     · exists t'
       apply And.intro hAfterS'T'
@@ -83,7 +119,7 @@ This is Figure 3(d.4), and requires neither causality nor last write wins. -/
 theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
     {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
     (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions)) [IsLocal cg.after]
-    (hSatisfies : Satisfies ae cg.before cg.after) :
+    (hSatisfies : Satisfies ae cg) :
     (ae.antiVis ∘ᵣ cg.before ae.vis ∘ᵣ ae.ar) ⊓ (cg.after ⊤)ᵀ ≤ ae.antiVis := by
   intro s t hAll hVisTS
   obtain ⟨hComp, hAfterTopTS⟩ := hAll
@@ -96,7 +132,7 @@ theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
     rw [hEq] at hArT'T
     exact ae.ar_total_order.irrefl _ hArT'T
   have hArTT' : ae.ar t t' := by
-    apply cosatisfies_of_satisfies h ae cg.before cg.after hSatisfies
+    apply cosatisfies_of_satisfies h ae cg hSatisfies
     constructor
     · exists s
       apply And.intro hAfterTS
@@ -112,13 +148,13 @@ anti-visibility edges between selected transactions must be visibility edges. -/
 theorem diagonalTest_comp_antiVis_comp_diagonalTest_le_vis
     {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
     (ae : AbstractExecution h) (p : h.transactions → Prop)
-    (hSatisfies : Satisfies ae (fun _ ↦ [p]ᵣ) (fun _ ↦ [p]ᵣ)) :
+    (hSatisfies : Satisfies ae { before := fun _ ↦ [p]ᵣ, after := fun _ ↦ [p]ᵣ }) :
     ([p]ᵣ ∘ᵣ ae.antiVis ∘ᵣ [p]ᵣ) \ Eq ≤ ae.vis := by
   intro s t hAxiom
   have ⟨⟨s', ⟨hAfter, ⟨t', ⟨hAntiVis, hBefore⟩⟩⟩⟩, hNeq⟩ := hAxiom
   have ⟨hEqSS', _⟩ := hAfter
   have ⟨hEqTT', _⟩ := hBefore
-  have hAtST := cosatisfies_of_satisfies _ ae _ _ hSatisfies _ _ hAxiom
+  have hAtST := cosatisfies_of_satisfies _ ae _ hSatisfies _ _ hAxiom
   apply hSatisfies
   dsimp only
   rw [← hEqSS'] at hAfter

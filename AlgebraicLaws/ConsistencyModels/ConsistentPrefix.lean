@@ -43,6 +43,12 @@ def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 @[expose]
 def after : SpecificationFunction (Tx := h.transactions) := fun r ↦ r \ Eq
 
+/-- The consistent-prefix consistency guarantee. -/
+@[expose]
+def guarantee : ConsistencyGuarantee (Tx := h.transactions) where
+  before := before
+  after := after
+
 /-- The consistent-prefix before-filter is local. -/
 instance isLocal_before : IsLocal (before (h := h)) where
   eq_top_inf_reflGen := by
@@ -67,10 +73,18 @@ instance isLocal_after : IsLocal (after (h := h)) where
       _ = (⊤ \ Eq) ⊓ Relation.ReflGen r := by
         rw [sdiff_inf_right_comm]
 
+/-- The before component of the consistent-prefix guarantee is local. -/
+instance isLocal_guarantee_before : IsLocal (guarantee (h := h)).before :=
+  inferInstanceAs (IsLocal (before (h := h)))
+
+/-- The after component of the consistent-prefix guarantee is local. -/
+instance isLocal_guarantee_after : IsLocal (guarantee (h := h)).after :=
+  inferInstanceAs (IsLocal (after (h := h)))
+
 /-- Consistent prefix closes visibility under preceding arbitration edges. -/
-theorem cp_axiom (hSatisfies : Satisfies ae before after) :
+theorem cp_axiom (hSatisfies : Satisfies ae guarantee) :
     ae.ar ∘ᵣ ae.vis ≤ ae.vis := by
-  unfold Satisfies before after at hSatisfies
+  unfold Satisfies guarantee before after at hSatisfies
   calc
     _ = ae.ar ∘ᵣ ae.vis := rfl
     _ = ae.ar ∘ᵣ (ae.vis \ Eq) := by
@@ -81,10 +95,10 @@ theorem cp_axiom (hSatisfies : Satisfies ae before after) :
       exact hSatisfies
 
 theorem satisfies_iff_ar_comp_vis_le_vis :
-  Satisfies ae before after ↔ ae.ar ∘ᵣ ae.vis ≤ ae.vis := by
+  Satisfies ae guarantee ↔ ae.ar ∘ᵣ ae.vis ≤ ae.vis := by
   constructor
   · exact cp_axiom
-  · dsimp only [Satisfies, before, after]
+  · dsimp only [Satisfies, guarantee, before, after]
     intro hArVisLeVis
     calc
     _ = Eq ∘ᵣ ae.ar ∘ᵣ (ae.vis \ Eq) := rfl
@@ -95,33 +109,32 @@ theorem satisfies_iff_ar_comp_vis_le_vis :
       exact sdiff_le
     _ ≤ ae.vis := hArVisLeVis
 
+/-- The consistent-prefix co-axiom needs no identity exclusion because visibility
+followed by anti-visibility is already irreflexive. -/
+theorem cosatisfies_iff_vis_comp_antiVis_le_ar :
+    Cosatisfies ae guarantee ↔ ae.vis ∘ᵣ ae.antiVis ≤ ae.ar := by
+  dsimp only [Cosatisfies, guarantee, before, after]
+  rw [Relation.comp_eq, vis_sdiff_eq_self, ← vis_comp_antiVis_eq_sdiff_eq]
+
 /-- A visibility edge followed by an anti-dependency is an arbitration edge under CP.
 
 The identity exclusion from the general co-axiom is unnecessary here:
 `VIS ∘ᵣ antiVIS` is already irreflexive. -/
 theorem cp_coaxiom [readWrite : ReadWriteBehaviour Behaviour]
-    (hSatisfies : Satisfies ae before after) :
+    (hSatisfies : Satisfies ae guarantee) :
     let rw := ⨆ x : readWrite.Var, ae.rw x
     (ae.vis ∘ᵣ rw) ≤ ae.ar := by
   intro rw
-  have hCoaxiom := cosatisfies_of_satisfies h ae before after hSatisfies
-  unfold Cosatisfies before after at hCoaxiom
+  have hCoaxiom := cosatisfies_of_satisfies h ae guarantee hSatisfies
   calc
-    _ = (ae.vis ∘ᵣ rw) := rfl
-    _ ≤ (ae.vis ∘ᵣ ae.antiVis) := by
+    _ = ae.vis ∘ᵣ rw := rfl
+    _ ≤ ae.vis ∘ᵣ ae.antiVis := by
       gcongr
       exact iSup_rw_le_antiVis ae
-    _ = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
-      exact vis_comp_antiVis_eq_sdiff_eq ae
-    _ = ((ae.vis \ Eq) ∘ᵣ ae.antiVis) \ Eq := by
-      congr
-      rw [vis_sdiff_eq_self]
-    _ = ((ae.vis \ Eq) ∘ᵣ ae.antiVis ∘ᵣ Eq) \ Eq := by
-      rw [Relation.comp_eq]
-    _ ≤ ae.ar := by exact hCoaxiom
+    _ ≤ ae.ar := cosatisfies_iff_vis_comp_antiVis_le_ar.mp hCoaxiom
 
 /-- Consistent prefix makes visibility closed under composition. -/
-theorem vis_comp_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae before after) :
+theorem vis_comp_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae guarantee) :
     ae.vis ∘ᵣ ae.vis ≤ ae.vis := by
   calc
     _ = ae.vis ∘ᵣ ae.vis := rfl
@@ -131,14 +144,14 @@ theorem vis_comp_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae before after
     _ ≤ ae.vis := by exact cp_axiom hSatisfies
 
 /-- Under consistent prefix, every nonempty visibility path is a visibility edge. -/
-theorem transGen_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae before after) :
+theorem transGen_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae guarantee) :
     ae.vis⁺ ≤ ae.vis := by
   let : IsTrans h.transactions ae.vis :=
     isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies hSatisfies)
   exact le_of_eq (Relation.transGen_eq_self (r := ae.vis))
 
 /-- Every abstract execution satisfying the consistent-prefix axiom is causal. -/
-theorem isCausal_of_satisfies (hSatisfies : Satisfies ae before after) :
+theorem isCausal_of_satisfies (hSatisfies : Satisfies ae guarantee) :
     ae.IsCausal := by
   exact isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies hSatisfies)
 

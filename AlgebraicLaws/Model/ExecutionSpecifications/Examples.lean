@@ -60,7 +60,7 @@ namespace Serialisability
 
 /-- The serialisability axiom requires visibility to contain arbitration. -/
 def visTotalOrder : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ Satisfies ae Serialisability.before Serialisability.after
+  fun ⟨_, ae⟩ ↦ Satisfies ae Serialisability.guarantee
 
 /-- A shared execution witness satisfies the serialisability axiom and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -77,7 +77,7 @@ namespace UpdateAtomic
 /-- Writers of `x` are ordered by visibility according to arbitration. -/
 def varNoWriteConflicts (x : readWrite.Var) :
     ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)
+  fun ⟨_, ae⟩ ↦ Satisfies ae (UpdateAtomic.guarantee x)
 
 /-- One execution satisfies the update-atomicity axiom for every variable. -/
 def noWriteConflicts :
@@ -116,7 +116,7 @@ namespace ConsistentPrefix
 /-- Visibility contains every arbitration predecessor of a visible transaction. -/
 def consistentPrefix :
     ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ Satisfies ae ConsistentPrefix.before ConsistentPrefix.after
+  fun ⟨_, ae⟩ ↦ Satisfies ae ConsistentPrefix.guarantee
 
 /-- A shared execution witness satisfies the consistent-prefix axiom and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -149,8 +149,8 @@ namespace SnapshotIsolation
 
 /-- The execution satisfies the CP and per-variable UA axioms used by the SI laws. -/
 def si : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ Satisfies ae ConsistentPrefix.before ConsistentPrefix.after ∧
-    ∀ x : readWrite.Var, Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)
+  fun ⟨_, ae⟩ ↦ Satisfies ae ConsistentPrefix.guarantee ∧
+    ∀ x : readWrite.Var, Satisfies ae (UpdateAtomic.guarantee x)
 
 /-- A shared execution witness satisfies SI and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -168,7 +168,7 @@ variable [serialisableMarker : SerialisableMarkerBehaviour Behaviour]
 
 /-- The execution is causal and visibility orders marked transactions according to arbitration. -/
 def redBlue : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ ae.IsCausal ∧ Satisfies ae RedBlue.before RedBlue.after
+  fun ⟨_, ae⟩ ↦ ae.IsCausal ∧ Satisfies ae RedBlue.guarantee
 
 /-- A shared execution witness satisfies the RedBlue constraints and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -193,7 +193,7 @@ theorem ser_spec_le_ua_spec :
   simp only [le_iInf_iff]
   intro x ⟨h, ae⟩ hSer
   have hArLeVis := Serialisability.satisfies_iff_ar_le_vis.mp hSer
-  dsimp only [Satisfies, UpdateAtomic.before, UpdateAtomic.after]
+  dsimp only [Satisfies, UpdateAtomic.guarantee, UpdateAtomic.before, UpdateAtomic.after]
   calc
     _ = [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := rfl
     _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le (h.Writes x) (h.Writes x) ae.ar

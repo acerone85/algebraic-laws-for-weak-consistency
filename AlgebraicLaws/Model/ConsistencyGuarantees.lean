@@ -130,13 +130,13 @@ variable {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
 /-- The two relation transformers induce an axiom satisfied by this execution. -/
 @[expose]
 def Satisfies (ae : AbstractExecution h)
-    (before after : SpecificationFunction (Tx := ↑h.transactions)) :=
-  (before ae.vis) ∘ᵣ ae.ar ∘ᵣ (after ae.vis) ≤ ae.vis
+    (cg : ConsistencyGuarantee (Tx := h.transactions)) :=
+  cg.before ae.vis ∘ᵣ ae.ar ∘ᵣ cg.after ae.vis ≤ ae.vis
 
 /-- The two relation transformers induce a co-axiom satisfied by this execution. -/
 @[expose]
 def Cosatisfies (ae : AbstractExecution h)
-    (before after : SpecificationFunction (Tx := ↑h.transactions)) :=
-  ((after ae.vis) ∘ᵣ (ae.antiVis) ∘ᵣ (before ae.vis)) \ Eq ≤ ae.ar
+    (cg : ConsistencyGuarantee (Tx := h.transactions)) :=
+  (cg.after ae.vis ∘ᵣ ae.antiVis ∘ᵣ cg.before ae.vis) \ Eq ≤ ae.ar
 
 end AlgebraicLaws

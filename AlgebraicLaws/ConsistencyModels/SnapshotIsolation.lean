@@ -55,8 +55,8 @@ every cycle in the union of dependency relations has two consecutive RW edges.
 This is an execution-level result; program-level robustness additionally requires
 relating the program's permitted executions to these dependency relations. -/
 theorem dependency_criterion_inf_eq_le_bot
-    (hSatisfiesCP : Satisfies ae ConsistentPrefix.before ConsistentPrefix.after)
-    (hSatisfiesUA : ∀ (x : readWrite.Var), Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)) :
+    (hSatisfiesCP : Satisfies ae ConsistentPrefix.guarantee)
+    (hSatisfiesUA : ∀ (x : readWrite.Var), Satisfies ae (UpdateAtomic.guarantee x)) :
     let wr := ⨆ x : readWrite.Var, ae.wr x
     let ww := ⨆ x : readWrite.Var, ae.ww x
     let rw := ⨆ x : readWrite.Var, ae.rw x

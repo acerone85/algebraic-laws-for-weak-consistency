@@ -47,6 +47,12 @@ def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 @[expose]
 def after : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
+/-- The serialisability consistency guarantee. -/
+@[expose]
+def guarantee : ConsistencyGuarantee (Tx := h.transactions) where
+  before := before
+  after := after
+
 /-- The serialisability before-filter is local. -/
 instance isLocal_before : IsLocal (before (h := h)) where
   eq_top_inf_reflGen := by
@@ -62,18 +68,31 @@ instance isLocal_before : IsLocal (before (h := h)) where
 instance isLocal_after : IsLocal (after (h := h)) :=
   inferInstanceAs (IsLocal (before (h := h)))
 
+/-- The before component of the serialisability guarantee is local. -/
+instance isLocal_guarantee_before : IsLocal (guarantee (h := h)).before :=
+  inferInstanceAs (IsLocal (before (h := h)))
+
+/-- The after component of the serialisability guarantee is local. -/
+instance isLocal_guarantee_after : IsLocal (guarantee (h := h)).after :=
+  inferInstanceAs (IsLocal (after (h := h)))
+
 /-- The serialisability axiom is equivalent to arbitration being included in visibility. -/
 theorem satisfies_iff_ar_le_vis :
-    Satisfies ae before after ↔ ae.ar ≤ ae.vis := by
-  dsimp only [Satisfies, before, after]
+    Satisfies ae guarantee ↔ ae.ar ≤ ae.vis := by
+  dsimp only [Satisfies, guarantee, before, after]
   constructor <;> simp [Relation.eq_comp]
+
+/-- The serialisability co-axiom puts every nonidentity anti-visibility edge in arbitration. -/
+theorem cosatisfies_iff_antiVis_sdiff_eq_le_ar :
+    Cosatisfies ae guarantee ↔ ae.antiVis \ Eq ≤ ae.ar := by
+  simp only [Cosatisfies, guarantee, before, after, Relation.eq_comp, Relation.comp_eq]
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- The union of write-read, write-write, and read-write dependencies is acyclic
 under the serialisability axiom. The calculation uses the algebraic laws and
 monotonicity, without additional causality or last-write-wins assumptions. -/
-theorem dependency_criterion_inf_eq_le_bot (hSatisfies : Satisfies ae before after) :
+theorem dependency_criterion_inf_eq_le_bot (hSatisfies : Satisfies ae guarantee) :
     let wr := ⨆ (x : readWrite.Var), ae.wr x
     let ww := ⨆ (x : readWrite.Var), ae.ww x
     let rw := ⨆ (x : readWrite.Var), ae.rw x
@@ -106,7 +125,7 @@ theorem dependency_criterion_inf_eq_le_bot (hSatisfies : Satisfies ae before aft
       rw [before, after]
     _ ≤ (ae.ar ⊔ ae.ar)⁺ ⊓ Eq := by
       gcongr
-      exact cosatisfies_of_satisfies _ ae before after hSatisfies
+      exact cosatisfies_of_satisfies _ ae guarantee hSatisfies
     _ = (ae.ar)⁺ ⊓ Eq := by
       rw [sup_idem]
     _ ≤ ae.ar ⊓ Eq := by

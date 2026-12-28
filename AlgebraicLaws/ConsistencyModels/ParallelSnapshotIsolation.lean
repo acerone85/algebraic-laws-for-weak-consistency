@@ -44,7 +44,7 @@ variable {ae : AbstractExecution h}
 LWW remains a separate validity requirement on the abstract execution. -/
 @[expose]
 def PSI (ae : AbstractExecution h) :=
-  ae.IsCausal ∧ ∀ x : readWrite.Var, Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)
+  ae.IsCausal ∧ ∀ x : readWrite.Var, Satisfies ae (UpdateAtomic.guarantee x)
 
 /-- A writer of `x` precedes the target of an RW dependency on `x` after any WR/WW path.
 
