@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.Rel
 public import Mathlib.Logic.Relation
 public import AlgebraicLaws.Relations
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Model.Extraction
 
 set_option linter.style.header false
@@ -39,8 +39,8 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 /-- Each write-read dependency is a visibility edge. -/
 theorem wr_le_vis (ae : AbstractExecution h) :
     ∀ x : readWrite.Var, ae.wr x ≤ ae.vis := by
-  intro x writer reader ⟨_, ⟨⟨_, ⟨hVis, _⟩⟩, _⟩⟩
-  exact hVis
+  intro x writer reader hWr
+  exact (isVisibleWriter_of_wr ae x hWr).1
 
 /-- The union of all write-read dependencies is contained in visibility. -/
 theorem iSup_wr_le_vis (ae : AbstractExecution h) :

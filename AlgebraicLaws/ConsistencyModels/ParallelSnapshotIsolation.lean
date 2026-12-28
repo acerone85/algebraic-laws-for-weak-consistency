@@ -6,7 +6,7 @@ Authors: Andrea Cerone
 module
 
 public import AlgebraicLaws.ConsistencyModels.UpdateAtomic
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Laws.Dependencies
 public import AlgebraicLaws.Laws.AbstractExecutions
 public import Mathlib.Tactic.GCongr

@@ -25,7 +25,7 @@ The formalization currently includes:
 - One-sided and two-sided endpoint-test laws for WR, WW, and RW, identity-edge removal, and the relational characterization of RW using converse WR and WW.
 - The co-axiom implication for arbitrary relation transformers, plus the two locality-dependent laws for specification functions.
 - A calculational proof that the union of WR, WW, and RW is acyclic under the serialisability axiom, using the algebraic laws and `gcongr` for monotonicity steps.
-- Snapshot isolation's consistent-prefix (CP) and update-atomicity (UA) relation transformers, the specification-function law for the CP after-filter, and the consequences `AR ; VIS ≤ VIS`, `VIS ; RW ≤ AR`, and `WW ≤ VIS`.
+- Snapshot isolation's consistent-prefix (CP) and update-atomicity (UA) relation transformers, locality of the CP after-filter, and the consequences `AR ; VIS ≤ VIS`, `VIS ; RW ≤ AR`, and `WW ≤ VIS`.
 - A calculational proof of the SI dependency-cycle condition underlying Fekete's robustness criterion: `((WR ⊔ WW) ; RW?)⁺ ∩ Id = ∅`. Here the dependency relations are unions over variables. This execution-level theorem says every dependency cycle has two consecutive RW edges; a program-level robustness theorem remains future work.
 - Parallel snapshot isolation (PSI) constraints combining causality and per-variable UA. A calculational proof places the paper's guarded criterion relation `A⁺ ∪ ⋃ₓ ([Writes x] ; A* ; RW(x))⁺` inside arbitration, where `A = WR ∪ WW`, and derives that it has no identity edges. The closure is taken separately for each object before the union. This establishes execution-level soundness of the guarded condition; graph-to-execution completeness remains future work.
 - A calculational proof of the RedBlue dependency-cycle criterion: `(WR ⊔ WW ⊔ protect RW)⁺ ∩ Id = ∅`, assuming causality and the RedBlue axiom. Here `protect R = [SerTx] ; WR* ; R ; WR* ; [SerTx]`, and WR, WW, and RW are unions over variables. Protection preserves indexed unions, allowing per-variable anti-dependency bounds to be combined.
@@ -41,20 +41,20 @@ History-level SI, PSI, and RedBlue models, further model inclusions and strictne
 | [`Relations`](AlgebraicLaws/Relations.lean) | Relation transformers, composition notation, diagonal tests, closure lemmas, and distribution laws. |
 | [`Behaviours`](AlgebraicLaws/Model/Behaviours.lean) | Independent read/write and serialisability-marker interfaces, observable operations, and concrete behaviour representations. |
 | [`Histories`](AlgebraicLaws/Model/Histories.lean) | Session orders, finite histories with arbitrary behaviour values, and read/write and serialisability predicates. |
-| [`AbstractExecutions`](AlgebraicLaws/Model/AbstractExecutions.lean) | Visibility, arbitration, predecessor selection, and LWW. |
+| [`AbstractExecutions`](AlgebraicLaws/Model/AbstractExecutions.lean) | Visibility, arbitration, predecessor selection, LWW, and the existence of histories admitting distinct executions. |
 | [`DependencyGraphs`](AlgebraicLaws/Model/DependencyGraphs.lean) | Dependency relations, reusable well-formedness predicates, and basic properties. |
 | [`Extraction`](AlgebraicLaws/Model/Extraction.lean) | Extracted WR and WW relations, their correctness proofs, and `AbstractExecution.extract`. |
-| [`XSpecifications`](AlgebraicLaws/Model/XSpecifications.lean) | Specification functions, consistency guarantees, and axiom/co-axiom satisfaction predicates. |
+| [`ConsistencyGuarantees`](AlgebraicLaws/Model/ConsistencyGuarantees.lean) | Specification functions, consistency guarantees, and axiom/co-axiom satisfaction predicates. |
 | [`ConsistencyModels`](AlgebraicLaws/Model/ConsistencyModels.lean) | Generic history-level consistency models, ordered by pointwise implication. |
 | [`ExecutionSpecifications`](AlgebraicLaws/Model/ExecutionSpecifications.lean) | Umbrella import for the execution-specification definitions and examples. |
-| [`ExecutionSpecifications.Basic`](AlgebraicLaws/Model/ExecutionSpecifications/Basic.lean) | Bundled execution witnesses, induced models, monotonicity, infimum-inclusion and separation results, and the existence of histories admitting distinct executions. |
+| [`ExecutionSpecifications.Basic`](AlgebraicLaws/Model/ExecutionSpecifications/Basic.lean) | Bundled execution witnesses, induced models, monotonicity, and infimum-inclusion and separation results. |
 | [`ExecutionSpecifications.Examples`](AlgebraicLaws/Model/ExecutionSpecifications/Examples.lean) | Named SER, UA, CC, and CP specifications and history-level models; proofs of `SER ≤ UA` and `SER ≤ CC`. |
 | [`Coaxioms`](AlgebraicLaws/Laws/Coaxioms.lean) | The co-axiom implication and the two locality-dependent laws of Figure 3(d). |
 | [`Dependencies`](AlgebraicLaws/Laws/Dependencies.lean) | Figure 3(b), endpoint-test laws for WR/WW/RW, and the relational characterization of RW. |
 | [`Abstract-execution laws`](AlgebraicLaws/Laws/AbstractExecutions.lean) | Dependency inclusions, anti-visibility, and arbitration laws that do not require causality. |
 | [`CausalConsistency`](AlgebraicLaws/ConsistencyModels/CausalConsistency.lean) | Visibility closure, anti-visibility composition, and left/right absorption laws under causal visibility. |
 | [`Serialisability`](AlgebraicLaws/ConsistencyModels/Serialisability.lean) | Identity filters, the equivalence between their axiom and `AR ≤ VIS`, and a calculational proof of dependency-graph acyclicity. |
-| [`ConsistentPrefix`](AlgebraicLaws/ConsistencyModels/ConsistentPrefix.lean) | CP relation transformers, the specification-function law for the after-filter, and axiom/co-axiom consequences. |
+| [`ConsistentPrefix`](AlgebraicLaws/ConsistencyModels/ConsistentPrefix.lean) | CP relation transformers, locality of the after-filter, and axiom/co-axiom consequences. |
 | [`UpdateAtomic`](AlgebraicLaws/ConsistencyModels/UpdateAtomic.lean) | Shared UA relation transformers, per-variable and aggregate visibility bounds, and writer/RW and WW/RW composition laws. |
 | [`SnapshotIsolation`](AlgebraicLaws/ConsistencyModels/SnapshotIsolation.lean) | The shared CP and UA axioms and the SI dependency-cycle theorem underlying Fekete's robustness criterion. |
 | [`ParallelSnapshotIsolation`](AlgebraicLaws/ConsistencyModels/ParallelSnapshotIsolation.lean) | PSI constraints, the guarded per-object arbitration bound, and the combined criterion with its identity-edge exclusion corollary. |

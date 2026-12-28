@@ -5,7 +5,7 @@ Authors: Andrea Cerone
 -/
 module
 
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Laws.Coaxioms
 public import AlgebraicLaws.Laws.Dependencies
 public import AlgebraicLaws.Laws.AbstractExecutions
@@ -54,10 +54,27 @@ theorem protect_iSup {ι : Type u} (ae : AbstractExecution h)
   rw [iSup_comp, comp_iSup, comp_iSup]
 
 /-- The left serialisability test in the red-blue consistency guarantee. -/
-def before : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
+def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
 
 /-- The right serialisability test in the red-blue consistency guarantee. -/
-def after : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
+def after : SpecificationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
+
+/-- The red-blue before-filter is local. -/
+instance isLocal_before : IsLocal (before (h := h)) where
+  eq_top_inf_reflGen := by
+    intro r
+    ext s t
+    constructor
+    · intro hTest
+      exact ⟨hTest, by
+        obtain ⟨hEq, _⟩ := hTest
+        subst t
+        exact Relation.ReflGen.refl⟩
+    · exact And.left
+
+/-- The red-blue after-filter is local. -/
+instance isLocal_after : IsLocal (after (h := h)) :=
+  inferInstanceAs (IsLocal (before (h := h)))
 
 omit readWrite in
 /-- The RedBlue axiom requires arbitration between marked transactions to be visible. -/

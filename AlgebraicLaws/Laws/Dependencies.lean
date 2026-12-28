@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.Rel
 public import Mathlib.Logic.Relation
 public import AlgebraicLaws.Relations
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Model.Extraction
 
 set_option linter.style.header false
@@ -52,8 +52,8 @@ theorem writes_comp_wr_eq_wr (ae : AbstractExecution h) :
   intro x
   have hWrites : ∀ writer reader : h.transactions, ae.wr x writer reader →
       h.Writes x writer := by
-    intro writer reader ⟨_, ⟨⟨_, ⟨_, hWrites⟩⟩, _⟩⟩
-    exact hWrites
+    intro writer reader hWr
+    exact (isVisibleWriter_of_wr ae x hWr).2
   exact diagonalTest_comp_eq_self (ae.wr x) _ hWrites
 
 /-- Testing that the target reads leaves write-read dependencies unchanged. -/

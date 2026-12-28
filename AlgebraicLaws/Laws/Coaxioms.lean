@@ -5,7 +5,7 @@ Authors: Andrea Cerone
 -/
 module
 
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 
 set_option linter.style.header false
 
@@ -28,7 +28,7 @@ variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 theorem cosatisfies_of_satisfies :
     ∀ (h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session))
       (ae : AbstractExecution h)
-      (before after : RelationFunction (Tx := h.transactions)),
+      (before after : SpecificationFunction (Tx := h.transactions)),
     Satisfies (h := h) ae before after → Cosatisfies (h := h) ae before after := by
   intro h ae before after hSatisfies
   unfold Satisfies at hSatisfies
@@ -52,7 +52,7 @@ theorem cosatisfies_of_satisfies :
 when the reversed endpoints match the before mask. Locality of before supplies
 the missing guarantee edge; neither causality nor last write wins is required. -/
 theorem ar_comp_after_comp_antiVis_inf_before_top_flip_le_antiVis
-    (ae : AbstractExecution h) (cg : ConsistencyGuarantee)
+    (ae : AbstractExecution h) (cg : ConsistencyGuarantee) [IsLocal cg.before]
     (hSatisfies : Satisfies ae cg.before cg.after) :
     (ae.ar ∘ᵣ cg.after ae.vis ∘ᵣ ae.antiVis) ⊓ (cg.before ⊤)ᵀ ≤ ae.antiVis := by
   intro s t hAll hVisTS
@@ -82,7 +82,7 @@ arbitration remains anti-visible when the reversed endpoints match the after mas
 This is Figure 3(d.4), and requires neither causality nor last write wins. -/
 theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
     {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
-    (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions))
+    (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions)) [IsLocal cg.after]
     (hSatisfies : Satisfies ae cg.before cg.after) :
     (ae.antiVis ∘ᵣ cg.before ae.vis ∘ᵣ ae.ar) ⊓ (cg.after ⊤)ᵀ ≤ ae.antiVis := by
   intro s t hAll hVisTS

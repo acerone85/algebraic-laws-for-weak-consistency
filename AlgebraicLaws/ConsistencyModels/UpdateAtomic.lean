@@ -5,7 +5,7 @@ Authors: Andrea Cerone
 -/
 module
 
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Laws.Dependencies
 public import AlgebraicLaws.Laws.AbstractExecutions
 public import AlgebraicLaws.Laws.Coaxioms
@@ -39,11 +39,28 @@ variable {ae : AbstractExecution h}
 
 /-- The filter selecting writers of `x` before arbitration in the update-atomicity axiom. -/
 @[expose]
-def before (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
+def before (x : readWrite.Var) : SpecificationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- The filter selecting writers of `x` after arbitration in the update-atomicity axiom. -/
 @[expose]
-def after (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
+def after (x : readWrite.Var) : SpecificationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
+
+/-- The update-atomicity before-filter is local. -/
+instance isLocal_before (x : readWrite.Var) : IsLocal (before (h := h) x) where
+  eq_top_inf_reflGen := by
+    intro r
+    ext s t
+    constructor
+    · intro hTest
+      exact ⟨hTest, by
+        obtain ⟨hEq, _⟩ := hTest
+        subst t
+        exact Relation.ReflGen.refl⟩
+    · exact And.left
+
+/-- The update-atomicity after-filter is local. -/
+instance isLocal_after (x : readWrite.Var) : IsLocal (after (h := h) x) :=
+  inferInstanceAs (IsLocal (before (h := h) x))
 
 /-- Update atomicity for `x` makes every write-write dependency on `x` visible. -/
 theorem ua_axiom_per_var (x : readWrite.Var) (hSatisfies : Satisfies ae (before x) (after x)) :

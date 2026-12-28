@@ -26,7 +26,7 @@ public section
 namespace AlgebraicLaws
 
 /-- A function mapping binary relations on a carrier to binary relations on that carrier. -/
-abbrev RelationFunction {Tx : Type u} := Rel Tx Tx → Rel Tx Tx
+abbrev SpecificationFunction {Tx : Type u} := Rel Tx Tx → Rel Tx Tx
 
 scoped infixr:80 " ∘ᵣ " => Relation.Comp
 

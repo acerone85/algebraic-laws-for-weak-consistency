@@ -5,7 +5,7 @@ Authors: Andrea Cerone
 -/
 module
 
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Laws.Coaxioms
 public import AlgebraicLaws.Laws.AbstractExecutions
 public import Mathlib.Tactic.GCongr
@@ -37,24 +37,35 @@ variable {ae : AbstractExecution h}
 
 /-- The identity filter before arbitration in the consistent-prefix axiom. -/
 @[expose]
-def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
+def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The visibility filter after arbitration in the consistent-prefix axiom, excluding identity. -/
 @[expose]
-def after : RelationFunction (Tx := h.transactions) := fun r ↦ r \ Eq
+def after : SpecificationFunction (Tx := h.transactions) := fun r ↦ r \ Eq
 
-/-- Removing identity edges is a specification function. -/
-theorem isSpecificationFunction_after :
-    IsSpecificationFunction (Tx := h.transactions) after := by
-  intro r
-  unfold after
-  calc
-    r \ Eq = Relation.ReflGen r \ Eq :=
-      sdiff_eq_reflGen_sdiff_eq r
-    _ = (⊤ ⊓ Relation.ReflGen r) \ Eq := by
-      rw [top_inf_eq]
-    _ = (⊤ \ Eq) ⊓ Relation.ReflGen r := by
-      rw [sdiff_inf_right_comm]
+/-- The consistent-prefix before-filter is local. -/
+instance isLocal_before : IsLocal (before (h := h)) where
+  eq_top_inf_reflGen := by
+    intro r
+    ext s t
+    constructor
+    · intro hEq
+      subst t
+      exact ⟨rfl, Relation.ReflGen.refl⟩
+    · exact And.left
+
+/-- The consistent-prefix after-filter is local. -/
+instance isLocal_after : IsLocal (after (h := h)) where
+  eq_top_inf_reflGen := by
+    intro r
+    unfold after
+    calc
+      r \ Eq = Relation.ReflGen r \ Eq :=
+        sdiff_eq_reflGen_sdiff_eq r
+      _ = (⊤ ⊓ Relation.ReflGen r) \ Eq := by
+        rw [top_inf_eq]
+      _ = (⊤ \ Eq) ⊓ Relation.ReflGen r := by
+        rw [sdiff_inf_right_comm]
 
 /-- Consistent prefix closes visibility under preceding arbitration edges. -/
 theorem cp_axiom (hSatisfies : Satisfies ae before after) :

@@ -6,7 +6,7 @@ Authors: Andrea Cerone
 module
 
 public import AlgebraicLaws.Model.Histories
-public import AlgebraicLaws.Model.XSpecifications
+public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Laws.Coaxioms
 public import AlgebraicLaws.Laws.Dependencies
 public import AlgebraicLaws.Laws.AbstractExecutions
@@ -41,11 +41,26 @@ variable {ae : AbstractExecution h}
 
 /-- The identity filter on the left of arbitration in the serialisability axiom. -/
 @[expose]
-def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
+def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The identity filter on the right of arbitration in the serialisability axiom. -/
 @[expose]
-def after : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
+def after : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
+
+/-- The serialisability before-filter is local. -/
+instance isLocal_before : IsLocal (before (h := h)) where
+  eq_top_inf_reflGen := by
+    intro r
+    ext s t
+    constructor
+    · intro hEq
+      subst t
+      exact ⟨rfl, Relation.ReflGen.refl⟩
+    · exact And.left
+
+/-- The serialisability after-filter is local. -/
+instance isLocal_after : IsLocal (after (h := h)) :=
+  inferInstanceAs (IsLocal (before (h := h)))
 
 /-- The serialisability axiom is equivalent to arbitration being included in visibility. -/
 theorem satisfies_iff_ar_le_vis :

@@ -212,6 +212,127 @@ theorem subsingleton_of_isEmpty (h : History (Tx := Tx) (Session := Session) Beh
 
 end AbstractExecution
 
+/-- Some history admits distinct abstract executions exactly when the behaviour and
+session types are nonempty and the transaction type has two distinct elements.
+
+The reverse implication constructs a two-transaction history and executions
+with the same arbitration but different visibility relations. -/
+theorem exists_nontrivial_abstractExecution_iff :
+    (∃ h : History (Tx := Tx) (Session := Session) Behaviour,
+        Nontrivial (AbstractExecution h)) ↔ Nonempty Behaviour ∧ Nonempty Session ∧ Nontrivial Tx := by
+  constructor
+  · intro ⟨h, hNonTrivialAE⟩
+    have ⟨ae1, ae2, hNeqAE1AE2⟩ := hNonTrivialAE.exists_pair_ne
+    have hNonemptyTx : Nonempty h.transactions := by
+      apply not_isEmpty_iff.mp
+      intro hEmptyTX
+      apply hNeqAE1AE2
+      exact (AbstractExecution.subsingleton_of_isEmpty h hEmptyTX).allEq ae1 ae2
+    apply And.intro (hNonemptyTx.map h.transactionBehaviour)
+    apply And.intro (hNonemptyTx.map h.sessionOrder.sessionOf)
+    refine @Function.Injective.nontrivial ↥h.transactions Tx ?_ Subtype.val Subtype.val_injective
+    apply not_subsingleton_iff_nontrivial.mp
+    intro hSubsingletonTx
+    have hEqAE1AE2 := (AbstractExecution.subsingleton_of_subsingleton h hSubsingletonTx).allEq ae1 ae2
+    exact hNeqAE1AE2 hEqAE1AE2
+  · classical
+    intro ⟨hNonEmptyBehaviour, ⟨hNonEmptySession, hNonTrivialTx⟩⟩
+    have ⟨s, t, hNeqST⟩ := hNonTrivialTx.exists_pair_ne
+    obtain ⟨behaviour⟩ := hNonEmptyBehaviour
+    obtain ⟨session⟩ := hNonEmptySession
+    refine ⟨{
+      transactions := ({s, t} : Finset Tx)
+      sessionOrder := {
+        sessionOf := fun _ ↦ session
+        so := fun s1 t1 ↦ s == s1 ∧ t == t1
+        same_session := by simp
+        strict_order := ?_
+        comparable_in_session := ?_
+      }
+      transactionBehaviour := fun _ ↦ behaviour
+    : History Behaviour }, ?_⟩
+    · refine {
+        toIrrefl := ?_
+        trans := ?_
+      }
+      · constructor
+        intro s' ⟨hEqS, hEqT⟩
+        simp only [beq_iff_eq] at hEqS
+        simp only [beq_iff_eq] at hEqT
+        rw [← hEqT] at hEqS
+        exact hNeqST hEqS
+      · intro s' t' u' ⟨hEqSS', hEqTT'⟩ ⟨hEqST', hEqTU'⟩
+        exfalso
+        simp only [beq_iff_eq] at hEqTT'
+        simp only [beq_iff_eq] at hEqST'
+        rw [← hEqTT'] at hEqST'
+        exact hNeqST hEqST'
+    · intro s' t' hNeqS'T' _
+      have hCasesS' : s' = s ∨ s' = t := by
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using s'.property
+      have hCasesT' : t' = s ∨ t' = t := by
+        simpa only [Finset.mem_insert, Finset.mem_singleton] using t'.property
+      rcases hCasesS' with hEqSS' | hEqTS'
+      · left
+        rcases hCasesT' with hEqST' | hEqTT'
+        · exfalso
+          have hEqS'T' : s' = t' := Subtype.ext (hEqSS'.trans hEqST'.symm)
+          exact hNeqS'T' hEqS'T'
+        · simp only [beq_iff_eq]
+          apply And.intro hEqSS'.symm
+          exact hEqTT'.symm
+      · right
+        rcases hCasesT' with hEqST' | hEqTT'
+        · simp only [beq_iff_eq]
+          apply And.intro hEqST'.symm
+          exact hEqTS'.symm
+        · exfalso
+          have hEqS'T' := Subtype.ext (hEqTS'.trans hEqTT'.symm)
+          exact hNeqS'T' hEqS'T'
+    · have hArTotal : IsStrictTotalOrder ↥({s, t} : Finset Tx)
+          (fun s' t' ↦ s = s' ∧ t = t') := by
+        refine {
+          trichotomous := ?_
+          irrefl := ?_
+          trans := ?_
+        }
+        · intro s' t' hNotForward hNotBackward
+          have hCasesS' : s' = s ∨ s' = t := by
+            simpa only [Finset.mem_insert, Finset.mem_singleton] using s'.property
+          have hCasesT' : t' = s ∨ t' = t := by
+            simpa only [Finset.mem_insert, Finset.mem_singleton] using t'.property
+          rcases hCasesS' with hEqSS' | hEqTS'
+          · rcases hCasesT' with hEqST' | hEqTT'
+            · exact Subtype.ext (hEqSS'.trans hEqST'.symm)
+            · exact False.elim (hNotForward ⟨hEqSS'.symm, hEqTT'.symm⟩)
+          · rcases hCasesT' with hEqST' | hEqTT'
+            · exact False.elim (hNotBackward ⟨hEqST'.symm, hEqTS'.symm⟩)
+            · exact Subtype.ext (hEqTS'.trans hEqTT'.symm)
+        · intro s' ⟨hEqSS', hEqTS'⟩
+          exact hNeqST (hEqSS'.trans hEqTS'.symm)
+        · intro s' t' u' ⟨hEqSS', hEqTT'⟩ ⟨hEqST', hEqTU'⟩
+          exact False.elim (hNeqST (hEqST'.trans hEqTT'.symm))
+      constructor
+      refine ⟨{
+        vis := ⊥
+        ar := fun s' t' ↦ s = s' ∧ t = t'
+        vis_in_ar := bot_le
+        ar_total_order := hArTotal
+      }, {
+        vis := fun s' t' ↦ s = s' ∧ t = t'
+        ar := fun s' t' ↦ s = s' ∧ t = t'
+        vis_in_ar := le_refl _
+        ar_total_order := hArTotal
+      }, ?_⟩
+      intro hEqExecutions
+      have hEqVis := congrArg AbstractExecution.vis hEqExecutions
+      dsimp only at hEqVis
+      have hNoEdge : (⊥ : Rel ↥({s, t} : Finset Tx) ↥({s, t} : Finset Tx))
+          ⟨s, by simp⟩ ⟨t, by simp⟩ := by
+        rw [hEqVis]
+        exact ⟨rfl, rfl⟩
+      exact hNoEdge
+
 namespace AbstractExecution
 
 variable {h}

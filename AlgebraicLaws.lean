@@ -6,7 +6,7 @@ import AlgebraicLaws.Model.AbstractExecutions
 import AlgebraicLaws.Model.ExecutionSpecifications
 import AlgebraicLaws.Model.DependencyGraphs
 import AlgebraicLaws.Model.Extraction
-import AlgebraicLaws.Model.XSpecifications
+import AlgebraicLaws.Model.ConsistencyGuarantees
 import AlgebraicLaws.Laws.Coaxioms
 import AlgebraicLaws.Laws.Dependencies
 import AlgebraicLaws.Laws.AbstractExecutions

@@ -48,13 +48,17 @@ def wr (x : readWrite.Var) : Rel h.transactions h.transactions :=
     ae.IsLastPredecessorWith (target := reader) (maxPredecessor := writer)
       (fun writer => ae.IsVisibleWriter (reader := reader) (writer := writer) x)
 
+/-- The source of a write-read dependency is a writer visible to its reader. -/
+theorem isVisibleWriter_of_wr (x : readWrite.Var) {writer reader : h.transactions}
+    (hWr : ae.wr x writer reader) : ae.IsVisibleWriter reader writer x := by
+  exact hWr.2.1.2
+
 /-- Extracted write-read edges are irreflexive, independently of last write wins. -/
 theorem irrefl_wr : ∀ x : readWrite.Var, Std.Irrefl (ae.wr x) := by
   intro x
   constructor
-  intro t ⟨_, ⟨⟨_, hVis⟩, _⟩⟩
-  simp only at hVis
-  have ⟨hVisTT, _⟩ := hVis
+  intro t hWr
+  have hVisTT := (isVisibleWriter_of_wr ae x hWr).1
   exact (irrefl_vis ae).irrefl _ hVisTT
 
 /-- Under last write wins, each write-read edge has distinct endpoints and matching values. -/
