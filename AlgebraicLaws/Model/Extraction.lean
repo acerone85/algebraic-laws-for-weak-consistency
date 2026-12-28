@@ -49,13 +49,13 @@ def wr (x : readWrite.Var) : Rel h.transactions h.transactions :=
       (fun writer => ae.IsVisibleWriter (reader := reader) (writer := writer) x)
 
 /-- Extracted write-read edges are irreflexive, independently of last write wins. -/
-theorem wr_is_irreflexive : ∀ x : readWrite.Var, Std.Irrefl (ae.wr x) := by
+theorem irrefl_wr : ∀ x : readWrite.Var, Std.Irrefl (ae.wr x) := by
   intro x
   constructor
   intro t ⟨_, ⟨⟨_, hVis⟩, _⟩⟩
   simp only at hVis
   have ⟨hVisTT, _⟩ := hVis
-  exact (vis_is_irreflexive ae).irrefl _ hVisTT
+  exact (irrefl_vis ae).irrefl _ hVisTT
 
 /-- Under last write wins, each write-read edge has distinct endpoints and matching values. -/
 theorem wr_well_formed
@@ -87,7 +87,7 @@ theorem wr_read_has_source :
   unfold LastWriterWins at hLastWriteWins
   have ⟨⟨writer, hVisibleWriter⟩, _⟩ := hLastWriteWins reader x v hReadsV
   have ⟨maxWriter, hMaxWriter⟩ :=
-    visible_writer_to_max_visible_writer ae reader writer x hVisibleWriter
+    IsVisibleWriter.exists_isLastPredecessorWith ae reader writer x hVisibleWriter
   exists maxWriter
   constructor
   · exists v
@@ -101,7 +101,7 @@ theorem wr_single_writer_per_read :
   have ⟨_, hLastWriter⟩ := hReadsFromWriter
   have ⟨_, hLastWriter'⟩ := hReadsFromWriter'
   exact
-    last_predecessor_with_is_unique
+    IsLastPredecessorWith.unique
       ae reader writer writer' _ hLastWriter hLastWriter'
 
 /-! ## Write-write dependencies -/
@@ -113,7 +113,7 @@ def ww (x : readWrite.Var) : Rel h.transactions h.transactions :=
     ae.ar lhs rhs ∧ (∃ v : readWrite.Val, lhs ∋[h] .write x v) ∧ (∃ v : readWrite.Val, rhs ∋[h] .write x v)
 
 /-- The write order is trichotomous on the writers of a fixed variable. -/
-theorem ww_is_trichotomous (x : readWrite.Var) :
+theorem trichotomous_ww_on_writes (x : readWrite.Var) :
     Std.Trichotomous (fun s t : {writer | ∃ v, writer ∋[h] .write x v} ↦ ae.ww x s t) := by
   constructor
   intro s t hNotWwST hNotWwTS
@@ -131,20 +131,20 @@ theorem ww_is_trichotomous (x : readWrite.Var) :
     · exact ⟨t.property, s.property⟩
 
 /-- The write order is irreflexive on the writers of a fixed variable. -/
-theorem ww_is_irreflexive_over_writes (x : readWrite.Var) :
+theorem irrefl_ww_on_writes (x : readWrite.Var) :
     Std.Irrefl (α := {writer | ∃ v, writer ∋[h] .write x v}) (fun s t ↦ ae.ww x s t) := by
   constructor
   intro s ⟨hArSS, _⟩
   exact ae.ar_total_order.toIrrefl.irrefl s hArSS
 
 /-- Extracted write-write edges are irreflexive on all participating transactions. -/
-theorem ww_is_irreflexive (x : readWrite.Var) : Std.Irrefl (ae.ww x) := by
+theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (ae.ww x) := by
   constructor
   intro t ⟨hAr, _⟩
   exact (ae.ar_total_order.toIrrefl.irrefl _ hAr)
 
 /-- The write order is transitive on the writers of a fixed variable. -/
-theorem ww_is_transitive (x : readWrite.Var) :
+theorem isTrans_ww_on_writes (x : readWrite.Var) :
     IsTrans {writer | ∃ v, writer ∋[h] .write x v} fun s t ↦ ae.ww x s t := by
   constructor
   intro s t u hWwST hWwTU
@@ -157,19 +157,19 @@ theorem ww_is_transitive (x : readWrite.Var) :
     exact ⟨hSWriter, hUWriter⟩
 
 /-- The write order is a strict order on the writers of a fixed variable. -/
-theorem ww_is_strict_order (x : readWrite.Var) :
+theorem isStrictOrder_ww_on_writes (x : readWrite.Var) :
     IsStrictOrder {writer | ∃ v, writer ∋[h] .write x v} (fun s t ↦ ae.ww x s t) := by
   exact IsStrictOrder.mk
-    (toIrrefl := ww_is_irreflexive_over_writes ae x)
-    (toIsTrans := ww_is_transitive ae x)
+    (toIrrefl := irrefl_ww_on_writes ae x)
+    (toIsTrans := isTrans_ww_on_writes ae x)
 
 /-- The write order strictly and totally orders the writers of each variable. -/
 theorem ww_strict_total_order :
     WwStrictTotalOrderPerVariable h ae.ww := by
   intro x
   exact IsStrictTotalOrder.mk
-    (toTrichotomous := ww_is_trichotomous ae x)
-    (toIsStrictOrder := ww_is_strict_order ae x)
+    (toTrichotomous := trichotomous_ww_on_writes ae x)
+    (toIsStrictOrder := isStrictOrder_ww_on_writes ae x)
 
 /-- The left endpoint of a write-write dependency writes the variable. -/
 theorem ww_lhs_is_writer : WwLhsIsWriter h ae.ww := by

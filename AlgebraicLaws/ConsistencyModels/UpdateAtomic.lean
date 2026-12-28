@@ -26,6 +26,8 @@ public section
 namespace AlgebraicLaws
 namespace UpdateAtomic
 
+open AbstractExecution
+
 universe w s b
 
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
@@ -37,19 +39,19 @@ variable {ae : AbstractExecution h}
 
 /-- The filter selecting writers of `x` before arbitration in the update-atomicity axiom. -/
 @[expose]
-def ua_before (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
+def before (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- The filter selecting writers of `x` after arbitration in the update-atomicity axiom. -/
 @[expose]
-def ua_after (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
+def after (x : readWrite.Var) : RelationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- Update atomicity for `x` makes every write-write dependency on `x` visible. -/
-theorem ua_axiom_per_var (x : readWrite.Var) (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+theorem ua_axiom_per_var (x : readWrite.Var) (hSatisfies : Satisfies ae (before x) (after x)) :
     ae.ww x ≤ ae.vis := by
   calc
     _ = ae.ww x := rfl
     _ = [h.Writes x]ᵣ ∘ᵣ ae.ww x ∘ᵣ [h.Writes x]ᵣ := by
-      rw [write_comp_ww_comp_write_eq_ww _ x]
+      rw [writes_comp_ww_comp_writes_eq_ww _ x]
     _ ≤ [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := by
       gcongr
       exact ww_le_ar _ x
@@ -57,7 +59,7 @@ theorem ua_axiom_per_var (x : readWrite.Var) (hSatisfies : Satisfies ae (ua_befo
       exact hSatisfies
 
 /-- Per-variable update atomicity makes every write-write dependency visible. -/
-theorem ua_axiom (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (ua_before x) (ua_after x)) :
+theorem ua_axiom (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (before x) (after x)) :
     let ww := ⨆ x : readWrite.Var, ae.ww x
     ww ≤ ae.vis := by
   intro ww
@@ -72,7 +74,7 @@ theorem ua_axiom (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (ua_before x)
       exact iSup_const_le
 
 /-- Under update atomicity for `x`, both WR and WW dependencies on `x` are visible. -/
-theorem ua_wr_sup_ww_le_vis (x : readWrite.Var) (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+theorem ua_wr_sup_ww_le_vis (x : readWrite.Var) (hSatisfies : Satisfies ae (before x) (after x)) :
     ae.wr x ⊔ ae.ww x ≤ ae.vis := by
   calc
     _ = ae.wr x ⊔ ae.ww x := rfl
@@ -87,7 +89,7 @@ theorem ua_wr_sup_ww_le_vis (x : readWrite.Var) (hSatisfies : Satisfies ae (ua_b
 
 /-- Under update atomicity for every variable, the unions of WR and WW lie in visibility. -/
 theorem ua_iSup_wr_sup_iSup_ww_le_vis
-    (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (ua_before x) (ua_after x)) :
+    (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (before x) (after x)) :
     let wr := ⨆ (x : readWrite.Var), ae.wr x
     let ww := ⨆ (x : readWrite.Var), ae.ww x
     wr ⊔ ww ≤ ae.vis := by
@@ -107,19 +109,19 @@ theorem ua_iSup_wr_sup_iSup_ww_le_vis
 /-- Under update atomicity, an anti-dependency whose source writes the same variable
 is a write dependency. -/
 theorem writes_comp_rw_le_ww (x : readWrite.Var)
-    (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+    (hSatisfies : Satisfies ae (before x) (after x)) :
     [h.Writes x]ᵣ ∘ᵣ ae.rw x ≤ ae.ww x := by
   calc
     _ = [h.Writes x]ᵣ ∘ᵣ ae.rw x := rfl
     _ = ([h.Writes x]ᵣ ∘ᵣ [h.Writes x]ᵣ) ∘ᵣ ae.rw x := by
       congr
-      rw [diagonal_idem]
+      rw [diagonalTest_idem]
     _ = ([h.Writes x]ᵣ ∘ᵣ [h.Writes x]ᵣ) ∘ᵣ (ae.rw x ∘ᵣ [h.Writes x]ᵣ) := by
       congr
-      rw [rw_comp_write_eq_rw]
+      rw [rw_comp_writes_eq_rw]
     _ = ([h.Writes x]ᵣ ∘ᵣ [h.Writes x]ᵣ) ∘ᵣ ae.rw x ∘ᵣ ([h.Writes x]ᵣ ∘ᵣ [h.Writes x]ᵣ) := by
       congr
-      rw [diagonal_idem]
+      rw [diagonalTest_idem]
     _ = ([h.Writes x]ᵣ ∘ᵣ [h.Writes x]ᵣ) ∘ᵣ (ae.rw x \ Eq) ∘ᵣ ([h.Writes x]ᵣ ∘ᵣ [h.Writes x]ᵣ) := by
       congr
       rw [rw_sdiff_eq_self]
@@ -131,23 +133,23 @@ theorem writes_comp_rw_le_ww (x : readWrite.Var)
       ]
     _ ≤ [h.Writes x]ᵣ ∘ᵣ (([h.Writes x]ᵣ ∘ᵣ ae.antiVis ∘ᵣ [h.Writes x]ᵣ) \ Eq) ∘ᵣ [h.Writes x]ᵣ := by
       gcongr
-      exact rw_le_antivis ae x
+      exact rw_le_antiVis ae x
     _ ≤ [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := by
       gcongr
-      exact coaxiom _ _ _ _ hSatisfies
+      exact cosatisfies_of_satisfies _ _ _ _ hSatisfies
     _ = ae.ww x := by
-      exact write_comp_ar_comp_write_eq_ww _ x
+      exact writes_comp_ar_comp_writes_eq_ww _ x
 
 /-- Under update atomicity, a write dependency followed by an anti-dependency
 on the same variable factors through two write dependencies. -/
 theorem ww_comp_rw_le_ww_comp_ww (x : readWrite.Var)
-    (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+    (hSatisfies : Satisfies ae (before x) (after x)) :
     ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x ∘ᵣ ae.ww x := by
   calc
     _ = ae.ww x ∘ᵣ ae.rw x := rfl
     _ = (ae.ww x ∘ᵣ [h.Writes x]ᵣ) ∘ᵣ ae.rw x := by
       congr
-      rw [ww_comp_write_eq_ww]
+      rw [ww_comp_writes_eq_ww]
     _ ≤ ae.ww x ∘ᵣ ae.ww x := by
       rw [Relation.comp_assoc]
       gcongr
@@ -156,7 +158,7 @@ theorem ww_comp_rw_le_ww_comp_ww (x : readWrite.Var)
 /-- Under update atomicity, write dependencies absorb following anti-dependencies
 on the same variable. -/
 theorem ww_comp_rw_le_ww (x : readWrite.Var)
-    (hSatisfies : Satisfies ae (ua_before x) (ua_after x)) :
+    (hSatisfies : Satisfies ae (before x) (after x)) :
     ae.ww x ∘ᵣ ae.rw x ≤ ae.ww x := by
   calc
     _ = ae.ww x ∘ᵣ ae.rw x := rfl

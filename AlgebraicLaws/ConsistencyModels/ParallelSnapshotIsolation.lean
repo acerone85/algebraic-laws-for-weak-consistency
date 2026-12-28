@@ -26,6 +26,8 @@ public section
 namespace AlgebraicLaws
 namespace ParallelSnapshotIsolation
 
+open AbstractExecution
+
 open UpdateAtomic
 
 universe w s b
@@ -42,7 +44,7 @@ variable {ae : AbstractExecution h}
 LWW remains a separate validity requirement on the abstract execution. -/
 @[expose]
 def PSI (ae : AbstractExecution h) :=
-  ae.IsCausal ∧ ∀ x : readWrite.Var, Satisfies ae (ua_before x) (ua_after x)
+  ae.IsCausal ∧ ∀ x : readWrite.Var, Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)
 
 /-- A writer of `x` precedes the target of an RW dependency on `x` after any WR/WW path.
 
@@ -61,7 +63,7 @@ theorem writes_comp_wr_sup_ww_star_comp_rw_le_ar
       gcongr
       exact ua_iSup_wr_sup_iSup_ww_le_vis hPSI.2
     _ = [h.Writes x]ᵣ ∘ᵣ (Eq ⊔ ae.vis⁺) ∘ᵣ ae.rw x := by
-      rw [reflTransGen_eq_eq_sup_trans]
+      rw [reflTransGen_eq_eq_sup_transGen]
     _ = [h.Writes x]ᵣ ∘ᵣ (Eq ⊔ ae.vis) ∘ᵣ ae.rw x := by
       rw [Relation.transGen_eq_self]
     _ = ([h.Writes x]ᵣ ∘ᵣ Eq ∘ᵣ ae.rw x) ⊔
@@ -97,7 +99,7 @@ theorem dependency_criterion_le_ar (ae : AbstractExecution h) (hPSI : PSI ae) :
       _ ≤ ae.ar⁺ := by
         gcongr
         exact writes_comp_wr_sup_ww_star_comp_rw_le_ar ae hPSI x
-      _ ≤ ae.ar := ar_trans_le_ar ae
+      _ ≤ ae.ar := transGen_ar_le_ar ae
 
 /-- The guarded PSI criterion relation has no identity edges.
 

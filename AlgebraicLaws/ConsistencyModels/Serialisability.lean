@@ -29,6 +29,8 @@ public section
 namespace AlgebraicLaws
 namespace Serialisability
 
+open AbstractExecution
+
 universe w s b
 
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
@@ -46,7 +48,7 @@ def before : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 def after : RelationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The serialisability axiom is equivalent to arbitration being included in visibility. -/
-theorem ar_le_vis :
+theorem satisfies_iff_ar_le_vis :
     Satisfies ae before after ↔ ae.ar ≤ ae.vis := by
   dsimp only [Satisfies, before, after]
   constructor <;> simp [Relation.eq_comp]
@@ -56,7 +58,7 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 /-- The union of write-read, write-write, and read-write dependencies is acyclic
 under the serialisability axiom. The calculation uses the algebraic laws and
 monotonicity, without additional causality or last-write-wins assumptions. -/
-theorem wr_sup_ww_sup_rw_is_acyclic (hSatisfies : Satisfies ae before after) :
+theorem dependency_criterion_inf_eq_le_bot (hSatisfies : Satisfies ae before after) :
     let wr := ⨆ (x : readWrite.Var), ae.wr x
     let ww := ⨆ (x : readWrite.Var), ae.ww x
     let rw := ⨆ (x : readWrite.Var), ae.rw x
@@ -66,15 +68,15 @@ theorem wr_sup_ww_sup_rw_is_acyclic (hSatisfies : Satisfies ae before after) :
     _ = (wr ⊔ ww ⊔ rw)⁺ ⊓ Eq := rfl
     _ ≤ (ae.vis ⊔ ww ⊔ rw)⁺ ⊓ Eq := by
       gcongr
-      exact wr_iSup_le_vis ae
+      exact iSup_wr_le_vis ae
     _ ≤ (ae.vis ⊔ ae.ar ⊔ rw)⁺ ⊓ Eq := by
       gcongr
-      exact ww_iSup_le_ar ae
+      exact iSup_ww_le_ar ae
     _ ≤ (ae.vis ⊔ ae.ar ⊔ (rw \ Eq))⁺ ⊓ Eq := by
       rw [iSup_rw_sdiff_eq_self ae]
     _ ≤ (ae.vis ⊔ ae.ar ⊔ (ae.antiVis \ Eq))⁺ ⊓ Eq := by
       gcongr
-      exact rw_iSup_le_antivis ae
+      exact iSup_rw_le_antiVis ae
     _ ≤ (ae.ar ⊔ ae.ar ⊔ (ae.antiVis \ Eq))⁺ ⊓ Eq := by
       gcongr
       exact ae.vis_in_ar
@@ -89,12 +91,12 @@ theorem wr_sup_ww_sup_rw_is_acyclic (hSatisfies : Satisfies ae before after) :
       rw [before, after]
     _ ≤ (ae.ar ⊔ ae.ar)⁺ ⊓ Eq := by
       gcongr
-      exact coaxiom _ ae before after hSatisfies
+      exact cosatisfies_of_satisfies _ ae before after hSatisfies
     _ = (ae.ar)⁺ ⊓ Eq := by
       rw [sup_idem]
     _ ≤ ae.ar ⊓ Eq := by
       gcongr
-      exact ar_trans_le_ar ae
+      exact transGen_ar_le_ar ae
     _ ≤ ⊥ := by
       exact ar_inf_eq_le_bot ae
 

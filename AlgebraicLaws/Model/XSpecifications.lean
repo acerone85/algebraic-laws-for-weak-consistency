@@ -20,7 +20,7 @@ set_option linter.style.header false
 
 A specification function filters the reflexive closure of an input relation through
 its value on the universal relation. This module develops these functions and their
-preservation of binary unions, together with their decomposition into singleton images.
+preservation of binary unions, together with their decomposition into singleton-relation images.
 -/
 
 public section
@@ -32,7 +32,7 @@ universe w s b
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 /-- The relation containing exactly the ordered pair `(s, t)`. -/
-def singleton (s t : Tx) : Rel Tx Tx := fun s' t' => s = s' ∧ t = t'
+def relationSingleton (s t : Tx) : Rel Tx Tx := fun s' t' => s = s' ∧ t = t'
 
 /-- A relation transformer is a specification function when its output is the
 intersection of its value on the universal relation with the input's reflexive closure. -/
@@ -67,22 +67,22 @@ theorem map_sup
 
 /-- The union of a specification function's images of all singleton relations
 is its value on the universal relation. -/
-theorem iSup_singleton_eq_apply_top
+theorem iSup_relationSingleton_eq_apply_top
     (ρ : RelationFunction)
     (hSpecificationFunction : IsSpecificationFunction ρ) :
-    ⨆ (s : Tx) (t : Tx), ρ (singleton s t) = ρ ⊤ := by
+    ⨆ (s : Tx) (t : Tx), ρ (relationSingleton s t) = ρ ⊤ := by
   ext s' t'
   constructor
   · intro hSingletonSup
-    have hSingletonSupInner : (⨆ (s : Tx) (t : Tx), (ρ (singleton s t) s' t')) := by
+    have hSingletonSupInner : (⨆ (s : Tx) (t : Tx), (ρ (relationSingleton s t) s' t')) := by
       simp only [← iSup_apply]
       exact hSingletonSup
-    have hSingletonSupExist : ∃ (s : Tx) (t : Tx), (ρ (singleton s t) s' t') := by
+    have hSingletonSupExist : ∃ (s : Tx) (t : Tx), (ρ (relationSingleton s t) s' t') := by
       simp only [← iSup_Prop_eq]
       exact hSingletonSupInner
     obtain ⟨s'', hSingletonSupExist⟩ := hSingletonSupExist
     obtain ⟨t'', hSingletonSupExist⟩ := hSingletonSupExist
-    have hSpecificationFunctionSingleton := hSpecificationFunction (singleton s'' t'')
+    have hSpecificationFunctionSingleton := hSpecificationFunction (relationSingleton s'' t'')
     rw [hSpecificationFunctionSingleton] at hSingletonSupExist
     have ⟨hRTop, _⟩ := hSingletonSupExist
     exact hRTop
@@ -90,21 +90,21 @@ theorem iSup_singleton_eq_apply_top
     simp only [iSup_apply, iSup_Prop_eq]
     exists s'
     exists t'
-    have hSpecificationFunctionSingleton := hSpecificationFunction (singleton s' t')
+    have hSpecificationFunctionSingleton := hSpecificationFunction (relationSingleton s' t')
     rw [hSpecificationFunctionSingleton]
     constructor
     · exact hRTop
     · constructor
-      simp [singleton]
+      simp [relationSingleton]
 
 /-- A specification function's value is the union of its singleton images,
 intersected with the reflexive closure of the input relation. -/
-theorem eq_iSup_singleton_inf_reflGen
+theorem eq_iSup_relationSingleton_inf_reflGen
     (ρ : RelationFunction)
     (hSpecificationFunction : IsSpecificationFunction ρ) :
-    ∀ r : Rel Tx Tx, ρ r = (⨆ (s : Tx) (t : Tx), ρ (singleton s t)) ⊓ Relation.ReflGen r := by
+    ∀ r : Rel Tx Tx, ρ r = (⨆ (s : Tx) (t : Tx), ρ (relationSingleton s t)) ⊓ Relation.ReflGen r := by
   intro r
-  rw [iSup_singleton_eq_apply_top ρ hSpecificationFunction]
+  rw [iSup_relationSingleton_eq_apply_top ρ hSpecificationFunction]
   exact hSpecificationFunction r
 
 end SpecificationFunction

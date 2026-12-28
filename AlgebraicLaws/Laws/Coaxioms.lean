@@ -25,7 +25,7 @@ universe w s b
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 /-- An axiom implies its co-axiom for arbitrary relation transformers. -/
-theorem coaxiom :
+theorem cosatisfies_of_satisfies :
     ∀ (h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session))
       (ae : AbstractExecution h)
       (before after : RelationFunction (Tx := h.transactions)),
@@ -51,7 +51,7 @@ theorem coaxiom :
 /-- Arbitration followed by the after relation and anti-visibility remains anti-visible
 when the reversed endpoints match the before mask. Locality of before supplies
 the missing guarantee edge; neither causality nor last write wins is required. -/
-theorem ar_comp_rho_comp_antivis_comp_pi_all_inv_le_eq_antivis
+theorem ar_comp_after_comp_antiVis_inf_before_top_flip_le_antiVis
     (ae : AbstractExecution h) (cg : ConsistencyGuarantee)
     (hSatisfies : Satisfies ae cg.before cg.after) :
     (ae.ar ∘ᵣ cg.after ae.vis ∘ᵣ ae.antiVis) ⊓ (cg.before ⊤)ᵀ ≤ ae.antiVis := by
@@ -70,7 +70,7 @@ theorem ar_comp_rho_comp_antivis_comp_pi_all_inv_le_eq_antivis
     rw [hEq] at hArSS'
     exact ae.ar_total_order.irrefl _ hArSS'
   have hARS'S : ae.ar s' s := by
-    apply coaxiom h ae cg.before cg.after hSatisfies
+    apply cosatisfies_of_satisfies h ae cg.before cg.after hSatisfies
     constructor
     · exists t'
       apply And.intro hAfterS'T'
@@ -104,7 +104,7 @@ theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
     rw [hEq] at hArT'T
     exact ae.ar_total_order.irrefl _ hArT'T
   have hArTT' : ae.ar t t' := by
-    apply coaxiom h ae cg.before cg.after hSatisfies
+    apply cosatisfies_of_satisfies h ae cg.before cg.after hSatisfies
     constructor
     · exists s
       apply And.intro hAfterTS
@@ -117,7 +117,7 @@ theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
 
 /-- For an axiom with the same diagonal test on both sides, nonidentity
 anti-visibility edges between selected transactions must be visibility edges. -/
-theorem diagonal_comp_antivis_comp_diagonal_le_vis
+theorem diagonalTest_comp_antiVis_comp_diagonalTest_le_vis
     {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
     (ae : AbstractExecution h) (p : h.transactions → Prop)
     (hSatisfies : Satisfies ae (fun _ ↦ [p]ᵣ) (fun _ ↦ [p]ᵣ)) :
@@ -126,7 +126,7 @@ theorem diagonal_comp_antivis_comp_diagonal_le_vis
   have ⟨⟨s', ⟨hAfter, ⟨t', ⟨hAntiVis, hBefore⟩⟩⟩⟩, hNeq⟩ := hAxiom
   have ⟨hEqSS', _⟩ := hAfter
   have ⟨hEqTT', _⟩ := hBefore
-  have hAtST := coaxiom _ ae _ _ hSatisfies _ _ hAxiom
+  have hAtST := cosatisfies_of_satisfies _ ae _ _ hSatisfies _ _ hAxiom
   apply hSatisfies
   dsimp only
   rw [← hEqSS'] at hAfter

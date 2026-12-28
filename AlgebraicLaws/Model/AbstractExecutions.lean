@@ -60,16 +60,16 @@ def antiVis : Rel h.transactions h.transactions := fun s t ↦ ¬ (ae.vis t s)
 def IsCausal : Prop := IsTrans h.transactions ae.vis
 
 /-- Visibility is irreflexive because it is contained in arbitration. -/
-theorem vis_is_irreflexive : Std.Irrefl ae.vis := by
+theorem irrefl_vis : Std.Irrefl ae.vis := by
   constructor
   intro t visTT
   have arTT : ae.ar t t := ae.vis_in_ar _ _ visTT
   exact (ae.ar_total_order.irrefl _) arTT
 
 /-- Causal visibility is a strict order. -/
-theorem causal_vis_is_strict_order : IsCausal ae → IsStrictOrder _ ae.vis := by
+theorem isStrictOrder_vis_of_isCausal : IsCausal ae → IsStrictOrder _ ae.vis := by
   intro hCausal
-  exact { toIrrefl := vis_is_irreflexive ae, toIsTrans := hCausal }
+  exact { toIrrefl := irrefl_vis ae, toIsTrans := hCausal }
 
 /-! ## Arbitration predecessors -/
 
@@ -148,7 +148,7 @@ theorem isLastPredecessorWith_iff_lastPredecessorWith_eq_some
     next hEmpty => contradiction
 
 /-- Two greatest arbitration predecessors satisfying the same predicate are equal. -/
-theorem last_predecessor_with_is_unique
+theorem IsLastPredecessorWith.unique
     (target maxPredecessor maxPredecessor' : h.transactions) (p : h.transactions → Prop) :
     IsLastPredecessorWith ae target maxPredecessor p →
     IsLastPredecessorWith ae target maxPredecessor' p →
@@ -196,8 +196,8 @@ theorem subsingleton_of_subsingleton (h : History (Tx := Tx) (Session := Session
     have hEqST := hAllEqTx s t <;>
     subst hEqST
   · constructor <;> intro hVisSS <;> exfalso
-    · exact (vis_is_irreflexive ae1).irrefl _ hVisSS
-    · exact (vis_is_irreflexive ae2).irrefl _ hVisSS
+    · exact (irrefl_vis ae1).irrefl _ hVisSS
+    · exact (irrefl_vis ae2).irrefl _ hVisSS
   · constructor <;> intro hArSS <;> exfalso
     · exact ae1.ar_total_order.irrefl s hArSS
     · exact ae2.ar_total_order.irrefl s hArSS
@@ -251,7 +251,7 @@ def LastWriterWins (reader : h.transactions) (x : readWrite.Var) : Prop :=
       LastVisibleWriterMatchesRead ae (reader := reader) x v
 
 /-- A visible writer is an arbitration predecessor satisfying the visible-writer predicate. -/
-theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : readWrite.Var) :
+theorem IsVisibleWriter.isPredecessorWith (reader writer : h.transactions) (x : readWrite.Var) :
     IsVisibleWriter ae reader writer x →
     IsPredecessorWith ae
       (target := reader)
@@ -265,7 +265,7 @@ theorem visible_writer_to_predecessor (reader writer : h.transactions) (x : read
   · exact hVisibleWriter
 
 /-- In a finite history, a visible writer guarantees the existence of a last visible writer. -/
-theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x : readWrite.Var) :
+theorem IsVisibleWriter.exists_isLastPredecessorWith (reader writer : h.transactions) (x : readWrite.Var) :
     IsVisibleWriter ae reader writer x →
     ∃ maxWriter : h.transactions,
       IsLastPredecessorWith ae (target := reader) (maxPredecessor := maxWriter)
@@ -276,7 +276,7 @@ theorem visible_writer_to_max_visible_writer (reader writer : h.transactions) (x
     { writer | ae.ar writer reader ∧ IsVisibleWriter ae reader writer x }.Nonempty := by
     unfold Set.Nonempty
     exists writer
-    apply visible_writer_to_predecessor
+    apply IsVisibleWriter.isPredecessorWith
     exact hVisibleWriter
   have hNonEmptyPredecessorFin :
     predecessorsWith ae reader (fun writer => IsVisibleWriter ae reader writer x)

@@ -110,14 +110,14 @@ def rw (x : readWrite.Var) : Rel h.transactions h.transactions :=
 /-! ## Basic properties of dependencies -/
 
 /-- A write-read dependency cannot connect a transaction to itself. -/
-theorem wr_is_irreflexive (x : readWrite.Var) : Std.Irrefl (g.wr x) := by
+theorem irrefl_wr (x : readWrite.Var) : Std.Irrefl (g.wr x) := by
   constructor
   intro t hWr
   obtain ⟨hNotEqual, _⟩ := g.wr_well_formed t t x hWr
   exact hNotEqual rfl
 
 /-- The write order is irreflexive on all participating transactions. -/
-theorem ww_is_irreflexive (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
+theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
   constructor
   intro t hWW
   have hTWrites : ∃ v, t ∋[h] .write x v :=
@@ -130,7 +130,7 @@ theorem ww_is_irreflexive (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
   exact (hIrrefl t') hWW
 
 /-- The write order is transitive on all participating transactions. -/
-theorem ww_is_transitive (x : readWrite.Var) : IsTrans h.transactions (g.ww x) := by
+theorem isTrans_ww (x : readWrite.Var) : IsTrans h.transactions (g.ww x) := by
   constructor
   intro s t u hWWST hWWTU
   have hWritesS : ∃ v : readWrite.Val, s ∋[h] .write x v := g.ww_writes_lhs s _ x hWWST
@@ -146,7 +146,7 @@ theorem ww_is_transitive (x : readWrite.Var) : IsTrans h.transactions (g.ww x) :
   exact hTrans s' t' u' hWWST hWWTU
 
 /-- An anti-dependency cannot connect a transaction to itself. -/
-theorem rw_is_irreflexive (x : readWrite.Var) : Std.Irrefl (g.rw x) := by
+theorem irrefl_rw (x : readWrite.Var) : Std.Irrefl (g.rw x) := by
   unfold rw
   constructor
   intro t ⟨hNeT, _⟩

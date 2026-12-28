@@ -20,6 +20,22 @@ set_option linter.style.header false
 
 Shared last-write-wins requirements and named consistency models assembled from
 execution specifications and the existing consistency guarantees.
+
+The comparison theorems use these local abbreviations:
+
+| Abbreviation | Namespace |
+| --- | --- |
+| SER | `Serialisability` |
+| UA | `UpdateAtomic` |
+| CC | `CausalConsistency` |
+| CP | `ConsistentPrefix` |
+| PSI | `ParallelSnapshotIsolation` |
+| SI | `SnapshotIsolation` |
+| RB | `RedBlue` |
+
+Each namespace provides an execution `specification` and its induced history-level
+`model`. The abbreviations in theorem statements refer to models; results whose
+names contain `_spec_` compare execution specifications.
 -/
 
 public section
@@ -61,7 +77,7 @@ namespace UpdateAtomic
 /-- Writers of `x` are ordered by visibility according to arbitration. -/
 def varNoWriteConflicts (x : readWrite.Var) :
     ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ Satisfies ae (ua_before x) (ua_after x)
+  fun ⟨_, ae⟩ ↦ Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)
 
 /-- One execution satisfies the update-atomicity axiom for every variable. -/
 def noWriteConflicts :
@@ -100,7 +116,7 @@ namespace ConsistentPrefix
 /-- Visibility contains every arbitration predecessor of a visible transaction. -/
 def consistentPrefix :
     ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ Satisfies ae cp_before cp_after
+  fun ⟨_, ae⟩ ↦ Satisfies ae ConsistentPrefix.before ConsistentPrefix.after
 
 /-- A shared execution witness satisfies the consistent-prefix axiom and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -133,8 +149,8 @@ namespace SnapshotIsolation
 
 /-- The execution satisfies the CP and per-variable UA axioms used by the SI laws. -/
 def si : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ Satisfies ae ConsistentPrefix.cp_before ConsistentPrefix.cp_after ∧
-    ∀ x : readWrite.Var, Satisfies ae (UpdateAtomic.ua_before x) (UpdateAtomic.ua_after x)
+  fun ⟨_, ae⟩ ↦ Satisfies ae ConsistentPrefix.before ConsistentPrefix.after ∧
+    ∀ x : readWrite.Var, Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)
 
 /-- A shared execution witness satisfies SI and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -152,7 +168,7 @@ variable [serialisableMarker : SerialisableMarkerBehaviour Behaviour]
 
 /-- The execution is causal and visibility orders marked transactions according to arbitration. -/
 def redBlue : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨_, ae⟩ ↦ ae.IsCausal ∧ Satisfies ae rb_before rb_after
+  fun ⟨_, ae⟩ ↦ ae.IsCausal ∧ Satisfies ae RedBlue.before RedBlue.after
 
 /-- A shared execution witness satisfies the RedBlue constraints and last write wins. -/
 def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
@@ -163,13 +179,6 @@ def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behav
   modelOf specification
 
 end RedBlue
-
-abbrev SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
-abbrev UA := UpdateAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
-abbrev CC := CausalConsistency.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
-abbrev CP := ConsistentPrefix.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
-abbrev PSI := ParallelSnapshotIsolation.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
-abbrev SI := SnapshotIsolation.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
 
 /-- Every serialisable execution satisfies the update-atomic specification. -/
 theorem ser_spec_le_ua_spec :
@@ -184,11 +193,11 @@ theorem ser_spec_le_ua_spec :
   simp only [le_iInf_iff]
   intro x ⟨h, ae⟩ hSer
   dsimp only [Satisfies, Serialisability.before, Serialisability.after] at hSer
-  dsimp only [Satisfies, UpdateAtomic.ua_before, UpdateAtomic.ua_after]
+  dsimp only [Satisfies, UpdateAtomic.before, UpdateAtomic.after]
   calc
     _ = [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := rfl
     _ ≤ Eq ∘ᵣ ae.ar ∘ᵣ Eq := by
-      gcongr <;> exact diagonalTest_le_Eq _
+      gcongr <;> exact diagonalTest_le_eq _
     _ ≤ ae.vis := hSer
 
 /-- Every serialisable execution satisfies the consistent-prefix specification. -/
@@ -200,8 +209,8 @@ theorem ser_spec_le_cp_spec :
   intro ⟨h, ae⟩
   dsimp only [Serialisability.visTotalOrder, ConsistentPrefix.consistentPrefix]
   intro hSer
-  have hArLeVis := Serialisability.ar_le_vis.mp hSer
-  apply ConsistentPrefix.ar_comp_vis_le_vis.mpr
+  have hArLeVis := Serialisability.satisfies_iff_ar_le_vis.mp hSer
+  apply ConsistentPrefix.satisfies_iff_ar_comp_vis_le_vis.mpr
   calc
     _ = ae.ar ∘ᵣ ae.vis := rfl
     _ ≤ ae.ar ∘ᵣ ae.ar := by
@@ -483,8 +492,6 @@ section MarkedBehaviours
 
 variable [serialisableMarker : SerialisableMarkerBehaviour Behaviour]
 
-abbrev RB := RedBlue.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
-
 /-- Every RedBlue execution satisfies the causal consistency specification. -/
 theorem rb_spec_le_cc_spec :
     RedBlue.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
@@ -499,13 +506,13 @@ theorem ser_spec_le_rb_spec :
       RedBlue.specification := by
   intro ⟨h, ae⟩ hSer
   have hCausal := (ser_spec_le_cc_spec ⟨h, ae⟩ hSer).1
-  have hArLeVis := Serialisability.ar_le_vis.mp hSer.1
+  have hArLeVis := Serialisability.satisfies_iff_ar_le_vis.mp hSer.1
   refine ⟨⟨hCausal, ?_⟩, hSer.2⟩
   apply RedBlue.satisfies_iff_serialisable_comp_ar_comp_serialisable_le_vis.mpr
   calc
     _ = [h.Serialisable]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Serialisable]ᵣ := rfl
     _ ≤ Eq ∘ᵣ ae.ar ∘ᵣ Eq := by
-      gcongr <;> exact diagonalTest_le_Eq _
+      gcongr <;> exact diagonalTest_le_eq _
     _ = ae.ar := by
       rw [Relation.eq_comp, Relation.comp_eq]
     _ ≤ ae.vis := hArLeVis

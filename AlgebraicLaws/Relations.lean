@@ -77,7 +77,7 @@ scoped notation:max "[" p "]ᵣ" => diagonalTest p
 variable {α : Type u}
 
 /-- Testing the always-true predicate gives the identity relation. -/
-theorem diagonal_top : [(⊤ : α → Prop)]ᵣ = Eq := by
+theorem diagonalTest_top : [(⊤ : α → Prop)]ᵣ = Eq := by
   ext x y
   constructor
   · intro ⟨hEq, _⟩
@@ -88,7 +88,7 @@ theorem diagonal_top : [(⊤ : α → Prop)]ᵣ = Eq := by
     · simp
 
 /-- Testing the always-false predicate gives the empty relation. -/
-theorem diagonal_bot : [(⊥ : α → Prop)]ᵣ = ⊥ := by
+theorem diagonalTest_bot : [(⊥ : α → Prop)]ᵣ = ⊥ := by
   ext x y
   constructor
   · intro ⟨_, hFalse⟩
@@ -297,7 +297,7 @@ theorem diagonalTest_eq_diagonalTest_flip (p : α → Prop) : [p]ᵣ = [p]ᵣᵀ
       exact hP
 
 /-- Every diagonal test is contained in the identity relation. -/
-theorem diagonalTest_le_Eq (p : α → Prop) : [p]ᵣ ≤ Eq := by
+theorem diagonalTest_le_eq (p : α → Prop) : [p]ᵣ ≤ Eq := by
   intro x y ⟨hEq, _⟩
   exact hEq
 
@@ -431,7 +431,7 @@ theorem comp_reflGen_eq_sup (r s : Rel α α) :
   rw [reflGen_eq_eq_sup, comp_sup, Relation.comp_eq]
 
 /-- A diagonal test is idempotent under relation composition. -/
-theorem diagonal_idem (p : α → Prop) :
+theorem diagonalTest_idem (p : α → Prop) :
     [p]ᵣ ∘ᵣ [p]ᵣ = [p]ᵣ := by
   ext x y
   constructor
@@ -452,14 +452,14 @@ theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
     _ = [p]ᵣ ∘ᵣ r := rfl
     _ ≤ Eq ∘ᵣ r := by
       gcongr
-      exact diagonalTest_le_Eq p
+      exact diagonalTest_le_eq p
     _ ≤ r := by rw [Relation.eq_comp]
 
 scoped postfix:max "⁺" => Relation.TransGen
 
 /-- Transitive closure is monotone with respect to relation inclusion. -/
 @[gcongr]
-theorem trans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
+theorem transGen_mono {r s : Rel α α} (hRLeS : r ≤ s) :
     r⁺ ≤ s⁺ := by
   intro x y hRXY
   induction hRXY with
@@ -472,7 +472,7 @@ theorem trans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
 
 /-- Reflexive transitive closure is monotone with respect to relation inclusion. -/
 @[gcongr]
-theorem reflTrans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
+theorem reflTransGen_mono {r s : Rel α α} (hRLeS : r ≤ s) :
     Relation.ReflTransGen r ≤ Relation.ReflTransGen s := by
   intro x y hRXY
   induction hRXY with
@@ -483,7 +483,7 @@ theorem reflTrans_mono {r s : Rel α α} (hRLeS : r ≤ s) :
       · exact hRLeS z y hRZY
 
 /-- A nonempty path is a single edge or an edge followed by a nonempty path. -/
-theorem trans_eq_sup_comp_trans {r : Rel α α} :
+theorem transGen_eq_sup_comp_transGen {r : Rel α α} :
     r⁺ = r ⊔ (r ∘ᵣ r⁺) := by
   ext x y
   constructor
@@ -503,7 +503,7 @@ theorem trans_eq_sup_comp_trans {r : Rel α α} :
       · exact hRTransZY
 
 /-- A reflexive transitive path is an identity step or a nonempty path. -/
-theorem reflTransGen_eq_eq_sup_trans {r : Rel α α} :
+theorem reflTransGen_eq_eq_sup_transGen {r : Rel α α} :
     Relation.ReflTransGen r = Eq ⊔ r⁺ := by
   ext x y
   constructor
@@ -527,7 +527,7 @@ theorem reflTransGen_eq_eq_sup_trans {r : Rel α α} :
       exact hTransXY
 
 /-- An edge followed by a reflexive transitive path is exactly a nonempty path. -/
-theorem comp_reflgen_eq_trans (r : Rel α α) :
+theorem comp_reflTransGen_eq_transGen (r : Rel α α) :
     r ∘ᵣ Relation.ReflTransGen r = r⁺ := by
   ext x y
   constructor
@@ -549,7 +549,7 @@ theorem comp_reflgen_eq_trans (r : Rel α α) :
       exact hR
 
 /-- A reflexive transitive path followed by an edge is exactly a nonempty path. -/
-theorem reflgen_comp_eq_trans (r : Rel α α) :
+theorem reflTransGen_comp_eq_transGen (r : Rel α α) :
     Relation.ReflTransGen r ∘ᵣ r = r⁺ := by
   ext x y
   constructor
@@ -611,7 +611,7 @@ theorem comp_reflTransGen_comp_eq_transGen (r s : Rel α α) :
   calc
     _ = Relation.ReflTransGen (r ∘ᵣ s) ∘ᵣ (r ∘ᵣ s) := by
       simp only [← Relation.comp_assoc, comp_reflTransGen_slide]
-    _ = (r ∘ᵣ s)⁺ := by rw [reflgen_comp_eq_trans]
+    _ = (r ∘ᵣ s)⁺ := by rw [reflTransGen_comp_eq_transGen]
 
 @[gcongr]
 theorem diagonalTest_mono {p q : α → Prop} (hPQ : p ≤ q) :
@@ -630,6 +630,5 @@ theorem isTrans_iff_comp_le_self {r : Rel α α} :
     intro x y z hRXY hRYZ
     refine hComp x z ?_
     exists y
-
 
 end AlgebraicLaws

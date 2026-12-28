@@ -35,6 +35,8 @@ public section
 namespace AlgebraicLaws
 namespace SnapshotIsolation
 
+open AbstractExecution
+
 open ConsistentPrefix UpdateAtomic
 
 universe w s b
@@ -52,9 +54,9 @@ Under CP and per-variable UA, `(WR ⊔ WW) ∘ᵣ RW?` is acyclic. Equivalently,
 every cycle in the union of dependency relations has two consecutive RW edges.
 This is an execution-level result; program-level robustness additionally requires
 relating the program's permitted executions to these dependency relations. -/
-theorem fekete_robustness
-    (hSatisfiesCP : Satisfies ae cp_before cp_after)
-    (hSatisfiesUA : ∀ (x : readWrite.Var), Satisfies ae (ua_before x) (ua_after x)) :
+theorem dependency_criterion_inf_eq_le_bot
+    (hSatisfiesCP : Satisfies ae ConsistentPrefix.before ConsistentPrefix.after)
+    (hSatisfiesUA : ∀ (x : readWrite.Var), Satisfies ae (UpdateAtomic.before x) (UpdateAtomic.after x)) :
     let wr := ⨆ x : readWrite.Var, ae.wr x
     let ww := ⨆ x : readWrite.Var, ae.ww x
     let rw := ⨆ x : readWrite.Var, ae.rw x
@@ -64,7 +66,7 @@ theorem fekete_robustness
     _ = ((wr ⊔ ww) ∘ᵣ Relation.ReflGen rw)⁺ ⊓ Eq := rfl
     _ ≤ (ae.vis ∘ᵣ Relation.ReflGen rw)⁺ ⊓ Eq := by
       gcongr
-      exact sup_le (wr_iSup_le_vis ae) (ua_axiom hSatisfiesUA)
+      exact sup_le (iSup_wr_le_vis ae) (ua_axiom hSatisfiesUA)
     _ = (ae.vis ∘ᵣ (Eq ⊔ rw))⁺ ⊓ Eq := by
       congr
       exact reflGen_eq_eq_sup rw
@@ -84,7 +86,7 @@ theorem fekete_robustness
       rw [sup_idem]
     _ ≤ ae.ar ⊓ Eq := by
       gcongr
-      exact ar_trans_le_ar ae
+      exact transGen_ar_le_ar ae
     _ ≤ ⊥ := by
       exact ar_inf_eq_le_bot ae
 
