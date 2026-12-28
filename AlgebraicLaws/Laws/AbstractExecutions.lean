@@ -68,27 +68,25 @@ theorem iSup_ww_le_ar (ae : AbstractExecution h) :
   obtain ⟨x, hWw⟩ := hWw
   exact ww_le_ar ae x _ _ hWw
 
+/-- A visible writer precedes or equals the source of the reader's write-read dependency.
+This is the maximality property of write-read sources; it requires neither causality
+nor last write wins. -/
+theorem writes_comp_vis_comp_flip_wr_le_reflGen_ar (ae : AbstractExecution h) (x : readWrite.Var) :
+    [h.Writes x]ᵣ ∘ᵣ ae.vis ∘ᵣ (ae.wr x)ᵀ ≤ Relation.ReflGen ae.ar := by
+  intro writer source ⟨writer', ⟨⟨hEq, hWrites⟩, ⟨reader, hVis, hWr⟩⟩⟩
+  subst writer'
+  apply hWr.2.2
+  exact IsVisibleWriter.isPredecessorWith ae reader writer x ⟨hVis, hWrites⟩
+
 /-- An anti-dependency's target cannot be visible to its reader, by maximality
 of the read source among visible writers. No last-write-wins assumption is needed. -/
 theorem rw_le_antiVis (ae : AbstractExecution h) (x : readWrite.Var) :
     ae.rw x ≤ ae.antiVis := by
-  intro reader writer ⟨_, ⟨readsFrom, ⟨hWr, hWw⟩⟩⟩
-  obtain ⟨_, hLastPredecessor⟩ := hWr
-  obtain ⟨_, hMaxReadsFrom⟩ := hLastPredecessor
-  intro hVisWriterReader
-  have hArWriterReader : ae.ar writer reader := by
-    exact ae.vis_in_ar _ _ hVisWriterReader
+  intro reader writer ⟨_, ⟨readsFrom, ⟨hWr, hWw⟩⟩⟩ hVisWriterReader
   have ⟨hArReadsFromWriter, ⟨_, hWrite⟩⟩ := hWw
-  have hVisibleWriter : ae.IsVisibleWriter reader writer x := by
-    constructor
-    · exact hVisWriterReader
-    · exact hWrite
   have hReflGenArWriterReadsFrom : Relation.ReflGen ae.ar writer readsFrom := by
-    apply hMaxReadsFrom
-    constructor
-    · exact hArWriterReader
-    · dsimp only
-      exact hVisibleWriter
+    apply writes_comp_vis_comp_flip_wr_le_reflGen_ar ae x
+    exact ⟨writer, ⟨⟨rfl, hWrite⟩, ⟨reader, hVisWriterReader, hWr⟩⟩⟩
   have hArWriterReadsFrom : ae.ar writer readsFrom := by
     rcases hReflGenArWriterReadsFrom with _ | hAr
     · exact hArReadsFromWriter
@@ -128,16 +126,11 @@ theorem writes_comp_vis_comp_rw_le_ar (ae : AbstractExecution h) (x : readWrite.
   obtain ⟨reader, ⟨hVis, hRw⟩⟩ := hVisCompRw
   obtain ⟨hEqLhsWriters, hWritesLhsWriter⟩ := hLhsWrites
   rw [← hEqLhsWriters] at hVis
-  have ⟨hNeqReaderRhsWriter, ⟨readsFrom, ⟨hWr, hWw⟩⟩⟩ := hRw
-  have ⟨_, ⟨_, hLastPredecessor⟩⟩ := hWr
+  have ⟨_, ⟨readsFrom, ⟨hWr, hWw⟩⟩⟩ := hRw
   have ⟨hArReadsFromWriter, _⟩ := hWw
-  have hvisibleLhsWriter : ae.IsVisibleWriter reader lhsWriter x := by
-    constructor
-    · exact hVis
-    · exact hWritesLhsWriter
   have hReflGenArLhsWriterReadsFrom : Relation.ReflGen ae.ar lhsWriter readsFrom := by
-    apply hLastPredecessor
-    exact IsVisibleWriter.isPredecessorWith ae reader lhsWriter x hvisibleLhsWriter
+    apply writes_comp_vis_comp_flip_wr_le_reflGen_ar ae x
+    exact ⟨lhsWriter, ⟨⟨rfl, hWritesLhsWriter⟩, ⟨reader, hVis, hWr⟩⟩⟩
   rcases hReflGenArLhsWriterReadsFrom with _ | hAr
   · exact hArReadsFromWriter
   · exact ae.ar_total_order.trans _ _ _ hAr hArReadsFromWriter

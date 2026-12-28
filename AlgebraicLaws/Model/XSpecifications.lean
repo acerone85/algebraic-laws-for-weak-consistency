@@ -50,6 +50,15 @@ instance : CoeFun (SpecificationFunction (Tx := Tx))
 
 namespace SpecificationFunction
 
+/-- An input edge selected by the universal mask belongs to the function's output. -/
+theorem apply_top_inf_le (ρ : SpecificationFunction (Tx := Tx)) (r : Rel Tx Tx) :
+    ρ ⊤ ⊓ r ≤ ρ r := by
+  calc
+    _ ≤ ρ ⊤ ⊓ Relation.ReflGen r := by
+      gcongr
+      exact fun _ _ ↦ Relation.ReflGen.single
+    _ = ρ r := (ρ.property r).symm
+
 /-- Specification functions preserve binary unions of relations. -/
 theorem map_sup
     (ρ : RelationFunction)

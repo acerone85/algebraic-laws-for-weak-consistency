@@ -444,6 +444,14 @@ theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
       exact diagonalTest_le_eq p
     _ ≤ r := by rw [Relation.eq_comp]
 
+/-- Surrounding a relation with diagonal tests can only restrict its edges. -/
+theorem diagonalTest_comp_comp_diagonalTest_le (p q : α → Prop) (r : Rel α α) :
+    [p]ᵣ ∘ᵣ r ∘ᵣ [q]ᵣ ≤ r := by
+  calc
+    _ ≤ Eq ∘ᵣ r ∘ᵣ Eq := by
+      gcongr <;> exact diagonalTest_le_eq _
+    _ = r := by rw [Relation.eq_comp, Relation.comp_eq]
+
 scoped postfix:max "⁺" => Relation.TransGen
 
 attribute [gcongr] Relation.TransGen.mono Relation.ReflTransGen.mono

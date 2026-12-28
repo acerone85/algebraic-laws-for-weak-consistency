@@ -196,10 +196,7 @@ theorem ser_spec_le_ua_spec :
   dsimp only [Satisfies, UpdateAtomic.before, UpdateAtomic.after]
   calc
     _ = [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := rfl
-    _ ≤ Eq ∘ᵣ ae.ar ∘ᵣ Eq := by
-      gcongr <;> exact diagonalTest_le_eq _
-    _ = ae.ar := by
-      rw [Relation.eq_comp, Relation.comp_eq]
+    _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le (h.Writes x) (h.Writes x) ae.ar
     _ ≤ ae.vis := hArLeVis
 
 /-- Every serialisable execution satisfies the consistent-prefix specification. -/
@@ -505,10 +502,7 @@ theorem ser_spec_le_rb_spec :
   apply RedBlue.satisfies_iff_serialisable_comp_ar_comp_serialisable_le_vis.mpr
   calc
     _ = [h.Serialisable]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Serialisable]ᵣ := rfl
-    _ ≤ Eq ∘ᵣ ae.ar ∘ᵣ Eq := by
-      gcongr <;> exact diagonalTest_le_eq _
-    _ = ae.ar := by
-      rw [Relation.eq_comp, Relation.comp_eq]
+    _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le (h.Serialisable) (h.Serialisable) ae.ar
     _ ≤ ae.vis := hArLeVis
 
 /-- Every RedBlue history belongs to the causal consistency model. -/

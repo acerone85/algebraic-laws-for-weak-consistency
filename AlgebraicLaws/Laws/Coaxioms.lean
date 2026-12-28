@@ -60,11 +60,7 @@ theorem ar_comp_after_comp_antiVis_inf_before_top_flip_le_antiVis
   obtain ⟨s', ⟨hArSS', hCG⟩⟩ := hComp
   obtain ⟨t', ⟨hAfterS'T', hAntiVisCompBefore⟩⟩ := hCG
   have hBeforeST : cg.before ae.vis t s := by
-    rw [cg.before.property ae.vis]
-    constructor
-    · exact hBeforeTopTS
-    · right
-      exact hVisTS
+    exact cg.before.apply_top_inf_le ae.vis t s ⟨hBeforeTopTS, hVisTS⟩
   have hNeqS'S : s' ≠ s := by
     intro hEq
     rw [hEq] at hArSS'
@@ -94,11 +90,7 @@ theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
   obtain ⟨s', ⟨hAntiVisSS', hBeforeCompAr⟩⟩ := hComp
   obtain ⟨t', ⟨hBeforeS'T', hArT'T⟩⟩ := hBeforeCompAr
   have hAfterTS : cg.after ae.vis t s := by
-    rw [cg.after.property ae.vis]
-    constructor
-    · exact hAfterTopTS
-    · right
-      exact hVisTS
+    exact cg.after.apply_top_inf_le ae.vis t s ⟨hAfterTopTS, hVisTS⟩
   have hNeqTT' : t ≠ t' := by
     intro hEq
     rw [hEq] at hArT'T
