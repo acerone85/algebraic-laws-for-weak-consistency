@@ -114,11 +114,7 @@ end ReadWrite
 /-- Every nonempty arbitration path is an arbitration edge. -/
 theorem transGen_ar_le_ar (ae : AbstractExecution h) :
     ae.ar⁺ ≤ ae.ar := by
-  intro s t hArTrans
-  induction hArTrans with
-  | single hAr => exact hAr
-  | tail _ hAr hInduction =>
-    exact ae.ar_total_order.toIsTrans.trans _ _ _ hInduction hAr
+  exact le_of_eq (Relation.transGen_eq_self (r := ae.ar))
 
 section ReadWrite
 
@@ -141,10 +137,7 @@ theorem writes_comp_vis_comp_rw_le_ar (ae : AbstractExecution h) (x : readWrite.
     · exact hWritesLhsWriter
   have hReflGenArLhsWriterReadsFrom : Relation.ReflGen ae.ar lhsWriter readsFrom := by
     apply hLastPredecessor
-    unfold AbstractExecution.IsPredecessorWith
-    constructor
-    · exact ae.vis_in_ar _ _ hVis
-    · exact hvisibleLhsWriter
+    exact IsVisibleWriter.isPredecessorWith ae reader lhsWriter x hvisibleLhsWriter
   rcases hReflGenArLhsWriterReadsFrom with _ | hAr
   · exact hArReadsFromWriter
   · exact ae.ar_total_order.trans _ _ _ hAr hArReadsFromWriter
@@ -175,16 +168,7 @@ theorem ar_inf_eq_le_bot (ae : AbstractExecution h) : ae.ar ⊓ Eq ≤ ⊥ := by
 
 /-- Excluding identity edges leaves visibility unchanged. -/
 theorem vis_sdiff_eq_self (ae : AbstractExecution h) : ae.vis \ Eq = ae.vis := by
-  ext s t
-  constructor
-  · intro ⟨hVis, _⟩
-    exact hVis
-  · intro hVis
-    constructor
-    · exact hVis
-    · intro hEq
-      rw [hEq] at hVis
-      exact (AbstractExecution.irrefl_vis ae).irrefl _ hVis
+  exact sdiff_eq_self_of_irrefl _ (irrefl_vis ae)
 
 section ReadWrite
 
@@ -267,16 +251,7 @@ theorem ar_le_antiVis (ae : AbstractExecution h) :
 /-- Excluding identity edges leaves visibility followed by anti-visibility unchanged. -/
 theorem vis_comp_antiVis_eq_sdiff_eq (ae : AbstractExecution h) :
     ae.vis ∘ᵣ ae.antiVis = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
-  calc
-    _ = ae.vis ∘ᵣ ae.antiVis := rfl
-    _ = (ae.vis ∘ᵣ ae.antiVis) \ ⊥ := by rw [sdiff_bot]
-    _ = (ae.vis ∘ᵣ ae.antiVis) \ ((ae.vis ∘ᵣ ae.antiVis) ⊓ Eq) := by
-      congr
-      apply le_antisymm
-      · exact bot_le
-      · exact vis_comp_antiVis_irrefl ae
-    _ = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
-      rw [sdiff_inf_self_left]
+  exact ((inf_eq_le_bot_to_sdiff_eq_self _).mp (vis_comp_antiVis_irrefl ae)).symm
 
 /-- Identity exclusion in anti-visibility survives prepending reflexive visibility. -/
 theorem reflGen_vis_comp_antiVis_sdiff_eq_le_sdiff_eq (ae : AbstractExecution h) :
@@ -300,16 +275,7 @@ theorem reflGen_vis_comp_antiVis_sdiff_eq_le_sdiff_eq (ae : AbstractExecution h)
 /-- Excluding identity edges leaves anti-visibility followed by visibility unchanged. -/
 theorem antiVis_comp_vis_eq_sdiff_eq (ae : AbstractExecution h) :
     ae.antiVis ∘ᵣ ae.vis = (ae.antiVis ∘ᵣ ae.vis) \ Eq := by
-  calc
-    _ = ae.antiVis ∘ᵣ ae.vis := rfl
-    _ = (ae.antiVis ∘ᵣ ae.vis) \ ⊥ := by rw [sdiff_bot]
-    _ = (ae.antiVis ∘ᵣ ae.vis) \ ((ae.antiVis ∘ᵣ ae.vis) ⊓ Eq) := by
-      congr
-      apply le_antisymm
-      · exact bot_le
-      · exact antiVis_comp_vis_irrefl ae
-    _ = (ae.antiVis ∘ᵣ ae.vis) \ Eq := by
-      rw [sdiff_inf_self_left]
+  exact ((inf_eq_le_bot_to_sdiff_eq_self _).mp (antiVis_comp_vis_irrefl ae)).symm
 
 /-- Identity exclusion in anti-visibility survives appending reflexive visibility. -/
 theorem antiVis_sdiff_eq_comp_reflGen_vis_le_sdiff_eq (ae : AbstractExecution h) :

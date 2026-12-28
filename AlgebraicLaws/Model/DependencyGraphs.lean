@@ -52,20 +52,20 @@ def SingleWriterPerRead (wr : readWrite.Var → Rel h.transactions h.transaction
 @[expose]
 def WwStrictTotalOrderPerVariable (ww : readWrite.Var → Rel h.transactions h.transactions) :=
   ∀ x : readWrite.Var, IsStrictTotalOrder
-      {writer : h.transactions | ∃ v : readWrite.Val, writer ∋[h] .write x v}
+      {writer : h.transactions | h.Writes x writer}
       (fun s t => ww x s t)
 
 /-- The source of each write-write edge writes the variable. -/
 @[expose]
 def WwLhsIsWriter (ww : readWrite.Var → Rel h.transactions h.transactions) :=
   ∀ (lhs rhs : h.transactions) (x : readWrite.Var),
-      ww x lhs rhs → ∃ v : readWrite.Val, lhs ∋[h] .write x v
+      ww x lhs rhs → h.Writes x lhs
 
 /-- The target of each write-write edge writes the variable. -/
 @[expose]
 def WwRhsIsWriter (ww : readWrite.Var → Rel h.transactions h.transactions) :=
   ∀ (lhs rhs : h.transactions) (x : readWrite.Var),
-      ww x lhs rhs → ∃ v : readWrite.Val, rhs ∋[h] .write x v
+      ww x lhs rhs → h.Writes x rhs
 
 /-- Dependencies over a history, with a unique matching source for every read and
 a strict total write order for each variable. -/
@@ -124,7 +124,7 @@ theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
     g.ww_writes_lhs t t x hWW
   obtain ⟨v, hTWritesV⟩ := hTWrites
   have hIrrefl := (g.ww_strict_order x).toIrrefl.irrefl
-  let t' : {writer | ∃ v, writer ∋[h] .write x v} := by
+  let t' : {writer : h.transactions | h.Writes x writer} := by
     exists t
     exists v
   exact (hIrrefl t') hWW
@@ -133,15 +133,15 @@ theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
 theorem isTrans_ww (x : readWrite.Var) : IsTrans h.transactions (g.ww x) := by
   constructor
   intro s t u hWWST hWWTU
-  have hWritesS : ∃ v : readWrite.Val, s ∋[h] .write x v := g.ww_writes_lhs s _ x hWWST
-  have hWritesT : ∃ v : readWrite.Val, t ∋[h] .write x v := g.ww_writes_rhs _ t x hWWST
-  have hWritesU : ∃ v : readWrite.Val, u ∋[h] .write x v := g.ww_writes_rhs _ u x hWWTU
+  have hWritesS : h.Writes x s := g.ww_writes_lhs s _ x hWWST
+  have hWritesT : h.Writes x t := g.ww_writes_rhs _ t x hWWST
+  have hWritesU : h.Writes x u := g.ww_writes_rhs _ u x hWWTU
   have hTrans := (g.ww_strict_order x).toIsTrans.trans
-  let s' : {writer | ∃ v, writer ∋[h] .write x v} := by
+  let s' : {writer : h.transactions | h.Writes x writer} := by
     exists s
-  let t' : {writer | ∃ v, writer ∋[h] .write x v} := by
+  let t' : {writer : h.transactions | h.Writes x writer} := by
     exists t
-  let u' : {writer | ∃ v, writer ∋[h] .write x v} := by
+  let u' : {writer : h.transactions | h.Writes x writer} := by
     exists u
   exact hTrans s' t' u' hWWST hWWTU
 
@@ -155,8 +155,8 @@ theorem irrefl_rw (x : readWrite.Var) : Std.Irrefl (g.rw x) := by
 /-- An anti-dependency connects a reader of `x` to a writer of `x`. -/
 theorem rw_connects_reader_to_writer (x : readWrite.Var) (reader writer : h.transactions) :
     g.rw x reader writer →
-    (∃ v : readWrite.Val, reader ∋[h] .read x v) ∧
-    (∃ v : readWrite.Val, writer ∋[h] .write x v) := by
+    h.Reads x reader ∧
+    h.Writes x writer := by
   intro ⟨_, readsFromWriter, hWR, hWW⟩
   constructor
   · obtain ⟨_, v, hRead, _⟩ := g.wr_well_formed reader readsFromWriter x hWR

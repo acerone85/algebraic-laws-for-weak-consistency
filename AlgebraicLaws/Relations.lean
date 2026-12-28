@@ -395,21 +395,10 @@ theorem comp_mono
 /-- A relation has no identity edges exactly when excluding identity leaves it unchanged. -/
 theorem inf_eq_le_bot_to_sdiff_eq_self (r : Rel α α) :
     r ⊓ Eq ≤ ⊥ ↔ r \ Eq = r := by
-  constructor
-  · intro h
-    ext x y
-    constructor
-    · intro ⟨hR, _⟩
-      exact hR
-    · intro hR
-      constructor
-      · exact hR
-      · intro hEq
-        exact h x y (And.intro hR hEq)
-  · intro hRSdiffEq x y ⟨hR, hEq⟩
-    rw [← hRSdiffEq] at hR
-    have ⟨_, hNeq⟩ := hR
-    exact hNeq hEq
+  calc
+    r ⊓ Eq ≤ ⊥ ↔ r ⊓ Eq = ⊥ := le_bot_iff
+    _ ↔ Disjoint r Eq := disjoint_iff.symm
+    _ ↔ r \ Eq = r := sdiff_eq_left.symm
 
 /-- The reflexive closure of a relation is its union with equality. -/
 theorem reflGen_eq_eq_sup (r : Rel α α) :
@@ -457,30 +446,7 @@ theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
 
 scoped postfix:max "⁺" => Relation.TransGen
 
-/-- Transitive closure is monotone with respect to relation inclusion. -/
-@[gcongr]
-theorem transGen_mono {r s : Rel α α} (hRLeS : r ≤ s) :
-    r⁺ ≤ s⁺ := by
-  intro x y hRXY
-  induction hRXY with
-  | single hRXY =>
-      exact Relation.TransGen.single (hRLeS _ _ hRXY)
-  | @tail z y hRTransXZ hRZY ihSTransXZ =>
-      apply Relation.TransGen.tail
-      · exact ihSTransXZ
-      · exact hRLeS _ _ hRZY
-
-/-- Reflexive transitive closure is monotone with respect to relation inclusion. -/
-@[gcongr]
-theorem reflTransGen_mono {r s : Rel α α} (hRLeS : r ≤ s) :
-    Relation.ReflTransGen r ≤ Relation.ReflTransGen s := by
-  intro x y hRXY
-  induction hRXY with
-  | refl => refine .refl
-  | @tail z y hRStarXZ hRZY ih =>
-      refine .tail (b := z) ?_ ?_
-      · exact ih
-      · exact hRLeS z y hRZY
+attribute [gcongr] Relation.TransGen.mono Relation.ReflTransGen.mono
 
 /-- A nonempty path is a single edge or an edge followed by a nonempty path. -/
 theorem transGen_eq_sup_comp_transGen {r : Rel α α} :

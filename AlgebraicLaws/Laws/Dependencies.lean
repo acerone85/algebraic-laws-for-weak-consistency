@@ -51,10 +51,9 @@ theorem writes_comp_wr_eq_wr (ae : AbstractExecution h) :
     ∀ x : readWrite.Var, [h.Writes x]ᵣ ∘ᵣ ae.wr x = ae.wr x := by
   intro x
   have hWrites : ∀ writer reader : h.transactions, ae.wr x writer reader →
-      ∃ v : readWrite.Val, writer ∋[h] .write x v := by
+      h.Writes x writer := by
     intro writer reader ⟨_, ⟨⟨_, ⟨_, hWrites⟩⟩, _⟩⟩
     exact hWrites
-  unfold History.Writes
   exact diagonalTest_comp_eq_self (ae.wr x) _ hWrites
 
 /-- Testing that the target reads leaves write-read dependencies unchanged. -/
@@ -62,10 +61,9 @@ theorem wr_comp_reads_eq_wr (ae : AbstractExecution h) :
     ∀ x : readWrite.Var, ae.wr x ∘ᵣ [h.Reads x]ᵣ = ae.wr x := by
   intro x
   have hReads : ∀ writer reader : h.transactions, ae.wr x writer reader →
-      ∃ v : readWrite.Val, reader ∋[h] .read x v := by
+      h.Reads x reader := by
     intro writer reader ⟨hReads, _⟩
     exact hReads
-  unfold History.Reads
   exact comp_diagonalTest_eq_self (ae.wr x) _ hReads
 
 /-- Testing that the source writes and the target reads leaves write-read dependencies unchanged. -/
@@ -92,20 +90,18 @@ theorem iSup_ww_sdiff_eq_self (ae : AbstractExecution h) :
 theorem writes_comp_ww_eq_ww (ae : AbstractExecution h) :
     ∀ x : readWrite.Var, [h.Writes x]ᵣ ∘ᵣ ae.ww x = ae.ww x := by
   intro x
-  have hWritesL : ∀ s t : h.transactions, ae.ww x s t → ∃ v, s ∋[h] .write x v := by
-    intro s t ⟨_, ⟨hWrites, _⟩⟩
-    exact hWrites
-  unfold History.Writes
+  have hWritesL : ∀ s t : h.transactions, ae.ww x s t → h.Writes x s := by
+    intro s t hWw
+    exact ww_lhs_is_writer ae s t x hWw
   exact diagonalTest_comp_eq_self (ae.ww x) _ hWritesL
 
 /-- Testing that the target writes leaves write-write dependencies unchanged. -/
 theorem ww_comp_writes_eq_ww (ae : AbstractExecution h) :
     ∀ x : readWrite.Var, ae.ww x ∘ᵣ [h.Writes x]ᵣ = ae.ww x := by
   intro x
-  have hWritesR : ∀ s t : h.transactions, ae.ww x s t → ∃ v, t ∋[h] .write x v := by
-    intro s t ⟨_, ⟨_, hWrites⟩⟩
-    exact hWrites
-  unfold History.Writes
+  have hWritesR : ∀ s t : h.transactions, ae.ww x s t → h.Writes x t := by
+    intro s t hWw
+    exact ww_rhs_is_writer ae s t x hWw
   exact comp_diagonalTest_eq_self (ae.ww x) _ hWritesR
 
 /-- Testing that both endpoints write leaves write-write dependencies unchanged. -/

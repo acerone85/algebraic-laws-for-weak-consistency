@@ -225,7 +225,7 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 /-- A transaction visible to `reader` that writes variable `x`. -/
 @[expose]
 def IsVisibleWriter (reader writer : h.transactions) (x : readWrite.Var) : Prop :=
-  ae.vis writer reader ∧ ∃ v : readWrite.Val, writer ∋[h] .write x v
+  ae.vis writer reader ∧ h.Writes x writer
 
 /-- Every last visible writer of `x` writes the value read by `reader`. -/
 @[expose]

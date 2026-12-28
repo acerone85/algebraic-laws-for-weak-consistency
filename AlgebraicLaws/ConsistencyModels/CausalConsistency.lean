@@ -31,11 +31,8 @@ variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 /-- In a causal execution, every nonempty visibility path is a visibility edge. -/
 theorem causal_transGen_vis_le_vis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :
     ae.vis⁺ ≤ ae.vis := by
-  intro s t hVisTrans
-  induction hVisTrans with
-  | single hVis => exact hVis
-  | tail _ hVis hInduction =>
-    exact hCausal.trans _ _ _ hInduction hVis
+  let : IsTrans h.transactions ae.vis := hCausal
+  exact le_of_eq (Relation.transGen_eq_self (r := ae.vis))
 
 /-- Causal transitivity preserves anti-visibility when visibility is appended. -/
 theorem causal_antiVis_comp_vis_le_antiVis (ae : AbstractExecution h) (hCausal : ae.IsCausal) :

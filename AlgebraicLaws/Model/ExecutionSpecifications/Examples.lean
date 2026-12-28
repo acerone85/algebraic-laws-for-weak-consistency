@@ -192,13 +192,15 @@ theorem ser_spec_le_ua_spec :
   unfold UpdateAtomic.varNoWriteConflicts
   simp only [le_iInf_iff]
   intro x ⟨h, ae⟩ hSer
-  dsimp only [Satisfies, Serialisability.before, Serialisability.after] at hSer
+  have hArLeVis := Serialisability.satisfies_iff_ar_le_vis.mp hSer
   dsimp only [Satisfies, UpdateAtomic.before, UpdateAtomic.after]
   calc
     _ = [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := rfl
     _ ≤ Eq ∘ᵣ ae.ar ∘ᵣ Eq := by
       gcongr <;> exact diagonalTest_le_eq _
-    _ ≤ ae.vis := hSer
+    _ = ae.ar := by
+      rw [Relation.eq_comp, Relation.comp_eq]
+    _ ≤ ae.vis := hArLeVis
 
 /-- Every serialisable execution satisfies the consistent-prefix specification. -/
 theorem ser_spec_le_cp_spec :
@@ -227,15 +229,7 @@ theorem cp_spec_le_cc_spec :
   dsimp only [ConsistentPrefix.specification, CausalConsistency.specification]
   gcongr
   intro ⟨h, ae⟩ hConsistentPrefix
-  have hArVisLeVis := ConsistentPrefix.cp_axiom hConsistentPrefix
-  dsimp only [CausalConsistency.transitiveVis, AbstractExecution.IsCausal]
-  apply isTrans_iff_comp_le_self.mpr
-  calc
-    _ = ae.vis ∘ᵣ ae.vis := rfl
-    _ ≤ ae.ar ∘ᵣ ae.vis := by
-      gcongr
-      exact ae.vis_in_ar
-    _ ≤ ae.vis := hArVisLeVis
+  exact ConsistentPrefix.isCausal_of_satisfies hConsistentPrefix
 
 /-- Every serialisable execution satisfies the causal consistency specification. -/
 theorem ser_spec_le_cc_spec :

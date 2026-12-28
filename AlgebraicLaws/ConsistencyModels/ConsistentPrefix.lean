@@ -101,9 +101,7 @@ theorem cp_coaxiom [readWrite : ReadWriteBehaviour Behaviour]
       gcongr
       exact iSup_rw_le_antiVis ae
     _ = (ae.vis ∘ᵣ ae.antiVis) \ Eq := by
-      symm
-      apply (inf_eq_le_bot_to_sdiff_eq_self _).mp
-      exact vis_comp_antiVis_irrefl ae
+      exact vis_comp_antiVis_eq_sdiff_eq ae
     _ = ((ae.vis \ Eq) ∘ᵣ ae.antiVis) \ Eq := by
       congr
       rw [vis_sdiff_eq_self]
@@ -124,21 +122,14 @@ theorem vis_comp_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae before after
 /-- Under consistent prefix, every nonempty visibility path is a visibility edge. -/
 theorem transGen_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae before after) :
     ae.vis⁺ ≤ ae.vis := by
-  intro x y hVisTrans
-  induction hVisTrans with
-  | single hVis => exact hVis
-  | @tail z w _ hVisZW hVisXZ =>
-      apply vis_comp_vis_le_vis_of_satisfies hSatisfies
-      exists z
+  let : IsTrans h.transactions ae.vis :=
+    isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies hSatisfies)
+  exact le_of_eq (Relation.transGen_eq_self (r := ae.vis))
 
 /-- Every abstract execution satisfying the consistent-prefix axiom is causal. -/
 theorem isCausal_of_satisfies (hSatisfies : Satisfies ae before after) :
     ae.IsCausal := by
-  unfold AbstractExecution.IsCausal
-  constructor
-  intro s t' t hVisST' hVisT'S
-  apply vis_comp_vis_le_vis_of_satisfies hSatisfies
-  exists t'
+  exact isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies hSatisfies)
 
 end ConsistentPrefix
 end AlgebraicLaws
