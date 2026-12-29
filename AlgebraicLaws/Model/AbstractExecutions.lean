@@ -73,7 +73,6 @@ theorem isStrictOrder_vis_of_isCausal (hCausal : IsCausal ae) : IsStrictOrder _ 
 /-! ## Arbitration predecessors -/
 
 /-- Arbitration predecessors of `t` satisfying `p`. -/
-@[expose]
 def predecessorsWith (t : h.transactions)
     (p : h.transactions → Prop) [DecidableRel ae.ar] [DecidablePred p] :
     Finset h.transactions :=
@@ -100,7 +99,6 @@ def IsLastPredecessorWith (target maxPredecessor : h.transactions)
     ∀ r ∈ candidates, Relation.ReflGen ae.ar r maxPredecessor
 
 /-- Returns the greatest qualifying predecessor, or `none` if there is none. -/
-@[expose]
 def lastPredecessorWith (target : h.transactions)
     (p : h.transactions → Prop) [DecidableRel ae.ar] [DecidablePred p] :
     Option h.transactions :=

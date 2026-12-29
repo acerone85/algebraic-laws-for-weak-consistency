@@ -195,7 +195,6 @@ def rw (x : readWrite.Var) : Rel h.transactions h.transactions :=
 
 /-- Extracts a dependency graph over the same history from an abstract execution
 satisfying last write wins for every reader and variable. -/
-@[expose]
 def extract (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
     DependencyGraph h where
   wr := ae.wr
@@ -206,6 +205,18 @@ def extract (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWrite
   ww_strict_order := ww_strict_total_order ae
   ww_writes_lhs := ww_lhs_is_writer ae
   ww_writes_rhs := ww_rhs_is_writer ae
+
+/-- Extraction preserves the execution's read-from relations. -/
+theorem extract_wr
+    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+    (ae.extract hLww).wr = ae.wr := by
+  rfl
+
+/-- Extraction preserves the execution's write-write relations. -/
+theorem extract_ww
+    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+    (ae.extract hLww).ww = ae.ww := by
+  rfl
 
 /-- Read-write anti-dependencies agree with those of the extracted dependency graph. -/
 theorem rw_eq_extract_rw (x : readWrite.Var)

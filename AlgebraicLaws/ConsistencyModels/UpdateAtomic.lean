@@ -39,11 +39,9 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 variable (ae : AbstractExecution h)
 
 /-- The filter selecting writers of `x` before arbitration in the update-atomicity axiom. -/
-@[expose]
 def before (x : readWrite.Var) : SpecificationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- The filter selecting writers of `x` after arbitration in the update-atomicity axiom. -/
-@[expose]
 def after (x : readWrite.Var) : SpecificationFunction (Tx := h.transactions) := fun _ ↦ [h.Writes x]ᵣ
 
 /-- The update-atomicity consistency guarantee. -/

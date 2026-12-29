@@ -45,6 +45,13 @@ def protect (ae : AbstractExecution h) (r : Rel h.transactions h.transactions) :
   let wr := ⨆ (x : readWrite.Var), ae.wr x
   [h.Serialisable]ᵣ ∘ᵣ Relation.ReflTransGen wr ∘ᵣ r ∘ᵣ Relation.ReflTransGen wr ∘ᵣ [h.Serialisable]ᵣ
 
+/-- Protection consists of serialisability tests surrounding read-dependency paths and `r`. -/
+theorem protect_eq (ae : AbstractExecution h) (r : Rel h.transactions h.transactions) :
+    protect ae r =
+      [h.Serialisable]ᵣ ∘ᵣ Relation.ReflTransGen (⨆ x, ae.wr x) ∘ᵣ r ∘ᵣ
+        Relation.ReflTransGen (⨆ x, ae.wr x) ∘ᵣ [h.Serialisable]ᵣ := by
+  rfl
+
 /-- Protection preserves indexed unions of relations, without a causality
 or red-blue axiom assumption. -/
 theorem protect_iSup {ι : Type u} (ae : AbstractExecution h)

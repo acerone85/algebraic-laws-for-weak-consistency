@@ -37,11 +37,9 @@ variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 variable (ae : AbstractExecution h)
 
 /-- The identity filter before arbitration in the consistent-prefix axiom. -/
-@[expose]
 def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The visibility filter after arbitration in the consistent-prefix axiom, excluding identity. -/
-@[expose]
 def after : SpecificationFunction (Tx := h.transactions) := fun r ↦ r \ Eq
 
 /-- The consistent-prefix consistency guarantee. -/

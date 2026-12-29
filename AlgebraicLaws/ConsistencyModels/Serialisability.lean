@@ -38,11 +38,9 @@ variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 variable (ae : AbstractExecution h)
 
 /-- The identity filter on the left of arbitration in the serialisability axiom. -/
-@[expose]
 def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The identity filter on the right of arbitration in the serialisability axiom. -/
-@[expose]
 def after : SpecificationFunction (Tx := h.transactions) := fun _ ↦ Eq
 
 /-- The serialisability consistency guarantee. -/
