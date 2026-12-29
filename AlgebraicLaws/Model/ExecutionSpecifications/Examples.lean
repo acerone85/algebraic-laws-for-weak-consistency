@@ -193,10 +193,9 @@ theorem ser_spec_le_ua_spec :
   simp only [le_iInf_iff]
   intro x ⟨h, ae⟩ hSer
   have hArLeVis := (Serialisability.satisfies_iff_ar_le_vis ae).mp hSer
-  dsimp only [Satisfies, UpdateAtomic.guarantee, UpdateAtomic.before, UpdateAtomic.after]
+  apply (UpdateAtomic.satisfies_iff_ww_le_vis ae x).mpr
   calc
-    _ = [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := rfl
-    _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le ae.ar (h.Writes x) (h.Writes x)
+    ae.ww x ≤ ae.ar := AbstractExecution.ww_le_ar ae x
     _ ≤ ae.vis := hArLeVis
 
 /-- Every serialisable execution satisfies the consistent-prefix specification. -/

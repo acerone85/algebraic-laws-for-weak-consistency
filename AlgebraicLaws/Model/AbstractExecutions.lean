@@ -79,18 +79,17 @@ def predecessorsWith (t : h.transactions)
     Finset h.transactions :=
   Finset.univ.filter (fun s => ae.ar s t ∧ p s)
 
-/-- Membership in the filtered predecessor set means arbitration precedence
-and satisfaction of `p`. -/
-@[simp]
-theorem mem_predecessorsWith {ae : AbstractExecution h} {target predecessor : h.transactions}
-    {p : h.transactions → Prop} [DecidableRel ae.ar] [DecidablePred p] :
-    predecessor ∈ predecessorsWith ae target p ↔ ae.ar predecessor target ∧ p predecessor := by
-  simp [predecessorsWith]
-
 /-- A qualifying predecessor of `target` in arbitration. -/
 @[expose]
 def IsPredecessorWith (target predecessor : h.transactions) (p : h.transactions → Prop) : Prop :=
   ae.ar predecessor target ∧ p predecessor
+
+/-- Membership in the filtered predecessor set is exactly the qualifying-predecessor predicate. -/
+@[simp]
+theorem mem_predecessorsWith {ae : AbstractExecution h} {target predecessor : h.transactions}
+    {p : h.transactions → Prop} [DecidableRel ae.ar] [DecidablePred p] :
+    predecessor ∈ predecessorsWith ae target p ↔ ae.IsPredecessorWith target predecessor p := by
+  simp [predecessorsWith, IsPredecessorWith]
 
 /-- `maxPredecessor` is the greatest arbitration predecessor of `target` satisfying `p`. -/
 @[expose]
@@ -390,7 +389,8 @@ theorem IsVisibleWriter.exists_isLastPredecessorWith (x : readWrite.Var) {reader
       (fun writer => IsVisibleWriter ae reader writer x) := by
   classical
   have hNonEmptyPredecessor :
-    { writer | ae.ar writer reader ∧ IsVisibleWriter ae reader writer x }.Nonempty := by
+    {writer | ae.IsPredecessorWith reader writer
+      (fun w ↦ IsVisibleWriter ae reader w x)}.Nonempty := by
     unfold Set.Nonempty
     exists writer
     apply IsVisibleWriter.isPredecessorWith

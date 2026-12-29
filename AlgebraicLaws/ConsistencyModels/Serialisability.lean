@@ -117,15 +117,10 @@ theorem dependency_criterion_inf_eq_le_bot (hSatisfies : Satisfies ae guarantee)
     _ = (ae.ar ⊔ (ae.antiVis \ Eq))⁺ ⊓ Eq := by
       congr
       exact sup_idem _
-    _ = (ae.ar ⊔ ((ae.antiVis ∘ᵣ Eq) \ Eq))⁺ ⊓ Eq := by
-      rw [Relation.comp_eq]
-    _ = (ae.ar ⊔ (Eq ∘ᵣ ae.antiVis ∘ᵣ Eq) \ Eq)⁺ ⊓ Eq := by
-      rw [Relation.eq_comp]
-    _ = (ae.ar ⊔ (before ae.vis ∘ᵣ ae.antiVis ∘ᵣ after ae.vis) \ Eq)⁺ ⊓ Eq := by
-      rw [before, after]
     _ ≤ (ae.ar ⊔ ae.ar)⁺ ⊓ Eq := by
       gcongr
-      exact cosatisfies_of_satisfies ae guarantee hSatisfies
+      exact (cosatisfies_iff_antiVis_sdiff_eq_le_ar ae).mp
+        (cosatisfies_of_satisfies ae guarantee hSatisfies)
     _ = (ae.ar)⁺ ⊓ Eq := by
       rw [sup_idem]
     _ ≤ ae.ar ⊓ Eq := by

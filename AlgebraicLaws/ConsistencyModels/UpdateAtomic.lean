@@ -105,15 +105,7 @@ theorem forall_satisfies_iff_iSup_ww_le_vis :
 /-- Update atomicity for `x` makes every write-write dependency on `x` visible. -/
 theorem ua_axiom_per_var (x : readWrite.Var) (hSatisfies : Satisfies ae (guarantee x)) :
     ae.ww x ≤ ae.vis := by
-  calc
-    _ = ae.ww x := rfl
-    _ = [h.Writes x]ᵣ ∘ᵣ ae.ww x ∘ᵣ [h.Writes x]ᵣ := by
-      rw [writes_comp_ww_comp_writes_eq_ww _ x]
-    _ ≤ [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := by
-      gcongr
-      exact ww_le_ar _ x
-    _ ≤ ae.vis := by
-      exact hSatisfies
+  exact (satisfies_iff_ww_le_vis ae x).mp hSatisfies
 
 /-- Per-variable update atomicity makes every write-write dependency visible. -/
 theorem ua_axiom (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (guarantee x)) :
@@ -123,12 +115,7 @@ theorem ua_axiom (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (guarantee x)
   calc
     _ = ww := rfl
     _ = ⨆ x : readWrite.Var, ae.ww x := rfl
-    _ ≤ ⨆ _ : readWrite.Var, ae.vis := by
-      apply iSup_mono
-      intro x
-      exact ua_axiom_per_var ae x (hSatisfies x)
-    _ ≤ ae.vis := by
-      exact iSup_const_le
+    _ ≤ ae.vis := (forall_satisfies_iff_iSup_ww_le_vis ae).mp hSatisfies
 
 /-- Under update atomicity for `x`, both WR and WW dependencies on `x` are visible. -/
 theorem ua_wr_sup_ww_le_vis (x : readWrite.Var) (hSatisfies : Satisfies ae (guarantee x)) :
@@ -193,7 +180,8 @@ theorem writes_comp_rw_le_ww (x : readWrite.Var)
       exact rw_le_antiVis ae x
     _ ≤ [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := by
       gcongr
-      exact cosatisfies_of_satisfies _ (guarantee x) hSatisfies
+      exact (cosatisfies_iff_writes_comp_antiVis_comp_writes_sdiff_eq_le_ar ae x).mp
+        (cosatisfies_of_satisfies ae (guarantee x) hSatisfies)
     _ = ae.ww x := by
       exact writes_comp_ar_comp_writes_eq_ww _ x
 

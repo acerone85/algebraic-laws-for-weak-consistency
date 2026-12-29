@@ -147,7 +147,8 @@ theorem protect_rw_le_ar (x : readWrite.Var)
       rw [← comp_diagonalTest_sdiff_eq_sdiff_comp_diagonalTest,
         diagonalTest_comp_sdiff_eq_sdiff_diagonalTest_comp]
     _ ≤ ae.ar := by
-      exact cosatisfies_of_satisfies ae guarantee hRB
+      exact (cosatisfies_iff_serialisable_comp_antiVis_comp_serialisable_sdiff_eq_le_ar ae).mp
+        (cosatisfies_of_satisfies ae guarantee hRB)
 
 /-- The protected union of all anti-dependencies respects arbitration in a
 causal red-blue execution. -/
