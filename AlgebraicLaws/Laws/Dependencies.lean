@@ -102,15 +102,10 @@ theorem writes_comp_ww_comp_writes_eq_ww (ae : AbstractExecution h) (x : readWri
 /-- Removing identity edges leaves each read-write anti-dependency relation unchanged. -/
 theorem rw_sdiff_eq_self (ae : AbstractExecution h) (x : readWrite.Var) :
     ae.rw x \ Eq = ae.rw x := by
-  ext reader writer
+  apply sdiff_eq_self_of_irrefl
   constructor
-  · intro ⟨hRw, _⟩
-    exact hRw
-  · intro hRw
-    have ⟨hNeq, _⟩ := hRw
-    constructor
-    · exact hRw
-    · exact hNeq
+  intro t hRw
+  exact hRw.1 rfl
 
 /-- Removing identity edges leaves the union of all read-write anti-dependencies unchanged. -/
 theorem iSup_rw_sdiff_eq_self (ae : AbstractExecution h) :

@@ -120,13 +120,11 @@ theorem irrefl_wr (x : readWrite.Var) : Std.Irrefl (g.wr x) := by
 theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
   constructor
   intro t hWW
-  have hTWrites : ∃ v, t ∋[h] .write x v :=
-    g.ww_writes_lhs x t t hWW
-  obtain ⟨v, hTWritesV⟩ := hTWrites
+  have hTWrites : h.Writes x t := g.ww_writes_lhs x t t hWW
   have hIrrefl := (g.ww_strict_order x).toIrrefl.irrefl
   let t' : {writer : h.transactions | h.Writes x writer} := by
-    exists t
-    exists v
+    refine ⟨t, ?_⟩
+    exact hTWrites
   exact (hIrrefl t') hWW
 
 /-- The write order is transitive on all participating transactions. -/

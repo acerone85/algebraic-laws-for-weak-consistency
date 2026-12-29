@@ -128,18 +128,18 @@ theorem trichotomous_ww_on_writes (x : readWrite.Var) :
     · exact hArTS
     · exact ⟨t.property, s.property⟩
 
-/-- The write order is irreflexive on the writers of a fixed variable. -/
-theorem irrefl_ww_on_writes (x : readWrite.Var) :
-    Std.Irrefl (α := {writer : h.transactions | h.Writes x writer}) (fun s t ↦ ae.ww x s t) := by
-  constructor
-  intro s ⟨hArSS, _⟩
-  exact ae.ar_total_order.toIrrefl.irrefl s hArSS
-
 /-- Extracted write-write edges are irreflexive on all participating transactions. -/
 theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (ae.ww x) := by
   constructor
   intro t ⟨hAr, _⟩
   exact (ae.ar_total_order.toIrrefl.irrefl _ hAr)
+
+/-- The write order is irreflexive on the writers of a fixed variable. -/
+theorem irrefl_ww_on_writes (x : readWrite.Var) :
+    Std.Irrefl (α := {writer : h.transactions | h.Writes x writer}) (fun s t ↦ ae.ww x s t) := by
+  constructor
+  intro s hWwSS
+  exact (irrefl_ww ae x).irrefl s hWwSS
 
 /-- The write order is transitive on the writers of a fixed variable. -/
 theorem isTrans_ww_on_writes (x : readWrite.Var) :

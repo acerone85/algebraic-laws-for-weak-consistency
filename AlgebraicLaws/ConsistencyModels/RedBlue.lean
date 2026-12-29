@@ -57,9 +57,7 @@ or red-blue axiom assumption. -/
 theorem protect_iSup {ι : Type u} (ae : AbstractExecution h)
     (f : ι → Rel h.transactions h.transactions) :
     protect ae (⨆ i, f i) = ⨆ i, protect ae (f i) := by
-  unfold protect
-  dsimp only
-  rw [iSup_comp, comp_iSup, comp_iSup]
+  simp only [protect_eq, iSup_comp, comp_iSup]
 
 /-- The left serialisability test in the red-blue consistency guarantee. -/
 def before : SpecificationFunction (Tx := h.transactions) := fun _ ↦ [h.Serialisable]ᵣ
@@ -116,11 +114,10 @@ theorem cosatisfies_iff_serialisable_comp_antiVis_comp_serialisable_sdiff_eq_le_
 theorem protect_rw_le_ar (x : readWrite.Var)
     (hCausal : ae.IsCausal) (hRB : Satisfies ae guarantee) :
     protect ae (ae.rw x) ≤ ae.ar := by
-  unfold protect
-  extract_lets wr
+  let wr := ⨆ (x : readWrite.Var), ae.wr x
   calc
     _ = [h.Serialisable]ᵣ ∘ᵣ Relation.ReflTransGen wr ∘ᵣ ae.rw x ∘ᵣ
-        Relation.ReflTransGen wr ∘ᵣ [h.Serialisable]ᵣ := rfl
+        Relation.ReflTransGen wr ∘ᵣ [h.Serialisable]ᵣ := protect_eq ae _
     _ ≤ [h.Serialisable]ᵣ ∘ᵣ Relation.ReflTransGen ae.vis ∘ᵣ ae.rw x ∘ᵣ
         Relation.ReflTransGen ae.vis ∘ᵣ [h.Serialisable]ᵣ := by
       gcongr <;> exact iSup_wr_le_vis ae

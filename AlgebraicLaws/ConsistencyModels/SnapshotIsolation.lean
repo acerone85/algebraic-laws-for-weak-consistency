@@ -64,7 +64,7 @@ theorem dependency_criterion_inf_eq_le_bot
     _ = ((wr ⊔ ww) ∘ᵣ Relation.ReflGen rw)⁺ ⊓ Eq := rfl
     _ ≤ (ae.vis ∘ᵣ Relation.ReflGen rw)⁺ ⊓ Eq := by
       gcongr
-      exact sup_le (iSup_wr_le_vis ae) (ua_axiom ae hSatisfiesUA)
+      exact ua_iSup_wr_sup_iSup_ww_le_vis ae hSatisfiesUA
     _ = (ae.vis ∘ᵣ (Eq ⊔ rw))⁺ ⊓ Eq := by
       congr
       exact reflGen_eq_eq_sup rw

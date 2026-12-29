@@ -139,15 +139,12 @@ theorem ua_iSup_wr_sup_iSup_ww_le_vis
   intro wr ww
   calc
     _ = wr ⊔ ww := rfl
-    _ = (⨆ x : readWrite.Var, ae.wr x) ⊔ (⨆ x : readWrite.Var, ae.ww x) := rfl
-    _ = ⨆ x : readWrite.Var, ae.wr x ⊔ ae.ww x := by rw [iSup_sup_eq]
-    _ ≤ ⨆ x : readWrite.Var, ae.vis := by
-      apply iSup_mono
-      intro x
-      exact ua_wr_sup_ww_le_vis ae x (hSatisfies x)
-    _ ≤ ae.vis := by
-      apply (iSup_le_iff).mpr
-      exact fun _ ↦ le_refl ae.vis
+    _ ≤ ae.vis ⊔ ae.vis := by
+      gcongr
+      · exact iSup_wr_le_vis ae
+      · exact ua_axiom ae hSatisfies
+    _ = ae.vis := by
+      rw [sup_idem]
 
 /-- Under update atomicity, an anti-dependency whose source writes the same variable
 is a write dependency. -/

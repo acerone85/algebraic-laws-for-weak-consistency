@@ -44,11 +44,10 @@ theorem wr_le_vis (ae : AbstractExecution h) (x : readWrite.Var) :
 theorem iSup_wr_le_vis (ae : AbstractExecution h) :
     let wr := ⨆ (x : readWrite.Var), ae.wr x
     wr ≤ ae.vis := by
-  intro wr writer reader hWr
-  unfold wr at hWr
-  simp only [iSup_apply, iSup_Prop_eq] at hWr
-  obtain ⟨x, hWr⟩ := hWr
-  exact wr_le_vis ae x _ _ hWr
+  intro wr
+  calc
+    _ = wr := rfl
+    _ ≤ ae.vis := iSup_le fun x ↦ wr_le_vis ae x
 
 /-- Each write-write dependency respects arbitration. -/
 theorem ww_le_ar (ae : AbstractExecution h) (x : readWrite.Var) :
@@ -60,11 +59,10 @@ theorem ww_le_ar (ae : AbstractExecution h) (x : readWrite.Var) :
 theorem iSup_ww_le_ar (ae : AbstractExecution h) :
     let ww := ⨆ (x : readWrite.Var), ae.ww x
     ww ≤ ae.ar := by
-  intro ww writer reader hWw
-  unfold ww at hWw
-  simp only [iSup_apply, iSup_Prop_eq] at hWw
-  obtain ⟨x, hWw⟩ := hWw
-  exact ww_le_ar ae x _ _ hWw
+  intro ww
+  calc
+    _ = ww := rfl
+    _ ≤ ae.ar := iSup_le fun x ↦ ww_le_ar ae x
 
 /-- A visible writer precedes or equals the source of the reader's write-read dependency.
 This is the maximality property of write-read sources; it requires neither causality
@@ -99,11 +97,10 @@ theorem rw_le_antiVis (ae : AbstractExecution h) (x : readWrite.Var) :
 theorem iSup_rw_le_antiVis (ae : AbstractExecution h) :
     let rw := ⨆ (x : readWrite.Var), ae.rw x
     rw ≤ ae.antiVis := by
-  intro rw writer reader hRw
-  unfold rw at hRw
-  simp only [iSup_apply, iSup_Prop_eq] at hRw
-  obtain ⟨x, hRw⟩ := hRw
-  exact rw_le_antiVis ae x _ _ hRw
+  intro rw
+  calc
+    _ = rw := rfl
+    _ ≤ ae.antiVis := iSup_le fun x ↦ rw_le_antiVis ae x
 
 end ReadWrite
 
