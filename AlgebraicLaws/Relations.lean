@@ -9,8 +9,8 @@ public import Mathlib.Basic.Rel
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Lattice
 public import Mathlib.Order.CompleteLattice.Basic
-public import Mathlib.Tactic.NthRewrite
-public import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.NthRewrite
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 

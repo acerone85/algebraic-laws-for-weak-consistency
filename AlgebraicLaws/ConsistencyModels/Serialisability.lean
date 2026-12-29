@@ -5,12 +5,12 @@ Authors: Andrea Cerone
 -/
 module
 
-public import AlgebraicLaws.Model.Histories
 public import AlgebraicLaws.Model.ConsistencyGuarantees
-public import AlgebraicLaws.Laws.Coaxioms
-public import AlgebraicLaws.Laws.Dependencies
-public import AlgebraicLaws.Laws.AbstractExecutions
-public import Mathlib.Tactic.GCongr
+public import AlgebraicLaws.Model.Extraction
+import AlgebraicLaws.Laws.Coaxioms
+import AlgebraicLaws.Laws.Dependencies
+import AlgebraicLaws.Laws.AbstractExecutions
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 
@@ -21,8 +21,6 @@ The identity filters induce the serialisability axiom. Its dependency-graph
 acyclicity criterion is derived using the algebraic laws in a calculational proof,
 with monotonicity steps handled by `gcongr`.
 -/
-
-attribute [local gcongr] Relation.TransGen.mono
 
 public section
 

@@ -5,7 +5,6 @@ Authors: Andrea Cerone
 -/
 module
 
-public import Mathlib.Data.Set.Basic
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.Basic.Rel
 public import AlgebraicLaws.Model.Behaviours

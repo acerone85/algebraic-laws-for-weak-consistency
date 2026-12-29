@@ -7,6 +7,7 @@ module
 
 public import AlgebraicLaws.Model.ConsistencyModels
 public import AlgebraicLaws.Model.AbstractExecutions
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 

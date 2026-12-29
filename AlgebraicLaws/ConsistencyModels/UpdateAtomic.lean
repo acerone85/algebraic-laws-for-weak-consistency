@@ -6,10 +6,11 @@ Authors: Andrea Cerone
 module
 
 public import AlgebraicLaws.Model.ConsistencyGuarantees
-public import AlgebraicLaws.Laws.Dependencies
-public import AlgebraicLaws.Laws.AbstractExecutions
-public import AlgebraicLaws.Laws.Coaxioms
-public import Mathlib.Tactic.GCongr
+public import AlgebraicLaws.Model.Extraction
+import AlgebraicLaws.Laws.Dependencies
+import AlgebraicLaws.Laws.AbstractExecutions
+import AlgebraicLaws.Laws.Coaxioms
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 

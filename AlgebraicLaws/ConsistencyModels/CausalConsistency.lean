@@ -5,7 +5,10 @@ Authors: Andrea Cerone
 -/
 module
 
-public import AlgebraicLaws.Laws.AbstractExecutions
+public import AlgebraicLaws.Model.AbstractExecutions
+public import AlgebraicLaws.Relations
+import AlgebraicLaws.Laws.AbstractExecutions
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 

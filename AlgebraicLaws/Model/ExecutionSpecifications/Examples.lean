@@ -12,6 +12,8 @@ public import AlgebraicLaws.ConsistencyModels.ConsistentPrefix
 public import AlgebraicLaws.ConsistencyModels.ParallelSnapshotIsolation
 public import AlgebraicLaws.ConsistencyModels.SnapshotIsolation
 public import AlgebraicLaws.ConsistencyModels.RedBlue
+import AlgebraicLaws.Laws.AbstractExecutions
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 

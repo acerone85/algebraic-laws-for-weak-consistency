@@ -5,9 +5,7 @@ Authors: Andrea Cerone
 -/
 module
 
-public import Mathlib.Data.Set.Basic
-public import Mathlib.Data.Finset.Basic
-public import Mathlib.Basic.Rel
+import Mathlib.Init
 
 set_option linter.style.header false
 

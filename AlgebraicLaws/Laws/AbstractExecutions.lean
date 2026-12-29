@@ -5,11 +5,9 @@ Authors: Andrea Cerone
 -/
 module
 
-public import Mathlib.Basic.Rel
-public import Mathlib.Logic.Relation
 public import AlgebraicLaws.Relations
-public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Model.Extraction
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 

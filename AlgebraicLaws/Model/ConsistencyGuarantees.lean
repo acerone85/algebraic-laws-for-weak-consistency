@@ -5,12 +5,7 @@ Authors: Andrea Cerone
 -/
 module
 
-public import AlgebraicLaws.Model.Histories
 public import AlgebraicLaws.Model.AbstractExecutions
-public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Logic.Relation
-public import Mathlib.Data.Finset.Max
-public import Mathlib.Order.RelClasses
 public import AlgebraicLaws.Relations
 
 set_option linter.style.header false

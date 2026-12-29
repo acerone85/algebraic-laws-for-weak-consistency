@@ -7,9 +7,9 @@ module
 
 public import AlgebraicLaws.ConsistencyModels.UpdateAtomic
 public import AlgebraicLaws.Model.ConsistencyGuarantees
-public import AlgebraicLaws.Laws.Dependencies
-public import AlgebraicLaws.Laws.AbstractExecutions
-public import Mathlib.Tactic.GCongr
+public import AlgebraicLaws.Model.Extraction
+import AlgebraicLaws.Laws.AbstractExecutions
+import Mathlib.Tactic.GCongr
 
 set_option linter.style.header false
 
