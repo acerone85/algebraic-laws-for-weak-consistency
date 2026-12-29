@@ -192,11 +192,11 @@ theorem ser_spec_le_ua_spec :
   unfold UpdateAtomic.varNoWriteConflicts
   simp only [le_iInf_iff]
   intro x ⟨h, ae⟩ hSer
-  have hArLeVis := Serialisability.satisfies_iff_ar_le_vis.mp hSer
+  have hArLeVis := (Serialisability.satisfies_iff_ar_le_vis ae).mp hSer
   dsimp only [Satisfies, UpdateAtomic.guarantee, UpdateAtomic.before, UpdateAtomic.after]
   calc
     _ = [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := rfl
-    _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le (h.Writes x) (h.Writes x) ae.ar
+    _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le ae.ar (h.Writes x) (h.Writes x)
     _ ≤ ae.vis := hArLeVis
 
 /-- Every serialisable execution satisfies the consistent-prefix specification. -/
@@ -208,8 +208,8 @@ theorem ser_spec_le_cp_spec :
   intro ⟨h, ae⟩
   dsimp only [Serialisability.visTotalOrder, ConsistentPrefix.consistentPrefix]
   intro hSer
-  have hArLeVis := Serialisability.satisfies_iff_ar_le_vis.mp hSer
-  apply ConsistentPrefix.satisfies_iff_ar_comp_vis_le_vis.mpr
+  have hArLeVis := (Serialisability.satisfies_iff_ar_le_vis ae).mp hSer
+  apply (ConsistentPrefix.satisfies_iff_ar_comp_vis_le_vis ae).mpr
   calc
     _ = ae.ar ∘ᵣ ae.vis := rfl
     _ ≤ ae.ar ∘ᵣ ae.ar := by
@@ -226,7 +226,7 @@ theorem cp_spec_le_cc_spec :
   dsimp only [ConsistentPrefix.specification, CausalConsistency.specification]
   gcongr
   intro ⟨h, ae⟩ hConsistentPrefix
-  exact ConsistentPrefix.isCausal_of_satisfies hConsistentPrefix
+  exact ConsistentPrefix.isCausal_of_satisfies ae hConsistentPrefix
 
 /-- Every serialisable execution satisfies the causal consistency specification. -/
 theorem ser_spec_le_cc_spec :
@@ -497,12 +497,12 @@ theorem ser_spec_le_rb_spec :
       RedBlue.specification := by
   intro ⟨h, ae⟩ hSer
   have hCausal := (ser_spec_le_cc_spec ⟨h, ae⟩ hSer).1
-  have hArLeVis := Serialisability.satisfies_iff_ar_le_vis.mp hSer.1
+  have hArLeVis := (Serialisability.satisfies_iff_ar_le_vis ae).mp hSer.1
   refine ⟨⟨hCausal, ?_⟩, hSer.2⟩
-  apply RedBlue.satisfies_iff_serialisable_comp_ar_comp_serialisable_le_vis.mpr
+  apply (RedBlue.satisfies_iff_serialisable_comp_ar_comp_serialisable_le_vis ae).mpr
   calc
     _ = [h.Serialisable]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Serialisable]ᵣ := rfl
-    _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le (h.Serialisable) (h.Serialisable) ae.ar
+    _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le ae.ar (h.Serialisable) (h.Serialisable)
     _ ≤ ae.vis := hArLeVis
 
 /-- Every RedBlue history belongs to the causal consistency model. -/

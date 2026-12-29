@@ -47,10 +47,10 @@ def modelOf (es : ExecutionSpecification (Tx := Tx) (Session := Session) (Behavi
   fun h : History Behaviour ↦ ∃ ae : AbstractExecution h, es ⟨h, ae⟩
 
 /-- A shared execution witness gives a witness for each specification separately. -/
-theorem modelOf_inf_le :
-    ∀ lhes rhes : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour),
+theorem modelOf_inf_le
+    (lhes rhes : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour)) :
     modelOf (lhes ⊓ rhes) ≤ modelOf lhes ⊓ modelOf rhes := by
-  intro lhes rhes h hModelOfInf
+  intro h hModelOfInf
   obtain ⟨ae, ⟨hLhes, hRhes⟩⟩ := hModelOfInf
   constructor <;> exists ae
 
@@ -81,10 +81,9 @@ theorem not_inf_modelOf_le_modelOf_inf
   · exists ae2
 
 @[gcongr]
-theorem modelOf_monotone :
-  ∀ es1 es2 : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour),
-    es1 ≤ es2 → modelOf es1 ≤ modelOf es2 := by
-  intro es1 es2 hLe
+theorem modelOf_monotone
+    (es1 es2 : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour))
+    (hLe : es1 ≤ es2) : modelOf es1 ≤ modelOf es2 := by
   calc
     _ = modelOf es1 := rfl
     _ = modelOf (es1 ⊓ es2) := by rw[inf_eq_left.mpr hLe]
@@ -93,10 +92,10 @@ theorem modelOf_monotone :
 
 /-- A witness satisfying every specification gives a separate model-membership witness
 for each index. -/
-theorem modelOf_iInf_le {Index : Type u} :
-    ∀ p : Index → ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour),
-      modelOf (⨅ i : Index, p i) ≤ ⨅ i : Index, modelOf (p i) := by
-  intro p h ⟨ae, hAllSpecs⟩
+theorem modelOf_iInf_le {Index : Type u}
+    (p : Index → ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour)) :
+    modelOf (⨅ i : Index, p i) ≤ ⨅ i : Index, modelOf (p i) := by
+  intro h ⟨ae, hAllSpecs⟩
   simp only [iInf_apply, iInf_Prop_eq] at hAllSpecs
   simp only [iInf_apply, iInf_Prop_eq]
   intro i

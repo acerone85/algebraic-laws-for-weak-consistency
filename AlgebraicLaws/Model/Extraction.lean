@@ -54,8 +54,7 @@ theorem isVisibleWriter_of_wr (x : readWrite.Var) {writer reader : h.transaction
   exact hWr.2.1.2
 
 /-- Extracted write-read edges are irreflexive, independently of last write wins. -/
-theorem irrefl_wr : ∀ x : readWrite.Var, Std.Irrefl (ae.wr x) := by
-  intro x
+theorem irrefl_wr (x : readWrite.Var) : Std.Irrefl (ae.wr x) := by
   constructor
   intro t hWr
   have hVisTT := (isVisibleWriter_of_wr ae x hWr).1
@@ -63,9 +62,9 @@ theorem irrefl_wr : ∀ x : readWrite.Var, Std.Irrefl (ae.wr x) := by
 
 /-- Under last write wins, each write-read edge has distinct endpoints and matching values. -/
 theorem wr_well_formed
-    (lww : ∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) :
+    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) :
     WrWellFormed h ae.wr := by
-  intro reader writer x ⟨⟨v, hReadsV⟩, hLastPredecessor⟩
+  intro x writer reader ⟨⟨v, hReadsV⟩, hLastPredecessor⟩
   constructor
   · intro hReaderEqWriter
     subst reader
@@ -73,21 +72,21 @@ theorem wr_well_formed
   · exists v
     constructor
     · exact hReadsV
-    · have hLastWriter := lww reader x v hReadsV
+    · have hLastWriter := hLww reader x v hReadsV
       obtain ⟨_, hLastWriteMatchesRead⟩ := hLastWriter
       unfold LastVisibleWriterMatchesRead at hLastWriteMatchesRead
       exact hLastWriteMatchesRead hReadsV writer hLastPredecessor
 
 /-- Under last write wins, every recorded read has a write-read source. -/
-theorem wr_read_has_source :
-    (∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) →
+theorem wr_read_has_source
+    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) :
     ReadHasSource h ae.wr := by
-  intro hLastWriteWins reader x v hReadsV
+  intro x reader v hReadsV
   unfold wr
-  unfold LastWriterWins at hLastWriteWins
-  have ⟨⟨writer, hVisibleWriter⟩, _⟩ := hLastWriteWins reader x v hReadsV
+  unfold LastWriterWins at hLww
+  have ⟨⟨writer, hVisibleWriter⟩, _⟩ := hLww reader x v hReadsV
   have ⟨maxWriter, hMaxWriter⟩ :=
-    IsVisibleWriter.exists_isLastPredecessorWith ae reader writer x hVisibleWriter
+    IsVisibleWriter.exists_isLastPredecessorWith ae x hVisibleWriter
   exists maxWriter
   constructor
   · exists v
@@ -97,12 +96,11 @@ theorem wr_read_has_source :
 theorem wr_single_writer_per_read :
     SingleWriterPerRead h ae.wr := by
   unfold SingleWriterPerRead
-  intro reader writer writer' x v _ hReadsFromWriter hReadsFromWriter'
+  intro x writer reader writer' v _ hReadsFromWriter hReadsFromWriter'
   have ⟨_, hLastWriter⟩ := hReadsFromWriter
   have ⟨_, hLastWriter'⟩ := hReadsFromWriter'
   exact
-    IsLastPredecessorWith.unique
-      ae reader writer writer' _ hLastWriter hLastWriter'
+    IsLastPredecessorWith.unique ae hLastWriter hLastWriter'
 
 /-! ## Write-write dependencies -/
 
@@ -173,13 +171,13 @@ theorem ww_strict_total_order :
 
 /-- The left endpoint of a write-write dependency writes the variable. -/
 theorem ww_lhs_is_writer : WwLhsIsWriter h ae.ww := by
-  intro lhs rhs x hLhsArRhs
+  intro x lhs rhs hLhsArRhs
   obtain ⟨_, ⟨hLhsWriter, _⟩⟩ := hLhsArRhs
   exact hLhsWriter
 
 /-- The right endpoint of a write-write dependency writes the variable. -/
 theorem ww_rhs_is_writer : WwRhsIsWriter h ae.ww := by
-  intro lhs rhs x hLhsArRhs
+  intro x lhs rhs hLhsArRhs
   obtain ⟨_, ⟨_, hRhsWriter⟩⟩ := hLhsArRhs
   exact hRhsWriter
 
@@ -198,22 +196,21 @@ def rw (x : readWrite.Var) : Rel h.transactions h.transactions :=
 /-- Extracts a dependency graph over the same history from an abstract execution
 satisfying last write wins for every reader and variable. -/
 @[expose]
-def extract (lww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+def extract (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
     DependencyGraph h where
   wr := ae.wr
   ww := ae.ww
-  wr_well_formed := wr_well_formed ae lww
-  read_has_source := wr_read_has_source ae lww
+  wr_well_formed := wr_well_formed ae hLww
+  read_has_source := wr_read_has_source ae hLww
   wr_single_writer_per_read := wr_single_writer_per_read ae
   ww_strict_order := ww_strict_total_order ae
   ww_writes_lhs := ww_lhs_is_writer ae
   ww_writes_rhs := ww_rhs_is_writer ae
 
 /-- Read-write anti-dependencies agree with those of the extracted dependency graph. -/
-theorem rw_eq_extract_rw
-    (lww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x)
-    (x : readWrite.Var) :
-    ae.rw x = (ae.extract lww).rw x := by
+theorem rw_eq_extract_rw (x : readWrite.Var)
+    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+    ae.rw x = (ae.extract hLww).rw x := by
   rfl
 
 end AbstractExecution

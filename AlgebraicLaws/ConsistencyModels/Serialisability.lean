@@ -37,7 +37,7 @@ variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
-variable {ae : AbstractExecution h}
+variable (ae : AbstractExecution h)
 
 /-- The identity filter on the left of arbitration in the serialisability axiom. -/
 @[expose]
@@ -125,7 +125,7 @@ theorem dependency_criterion_inf_eq_le_bot (hSatisfies : Satisfies ae guarantee)
       rw [before, after]
     _ ≤ (ae.ar ⊔ ae.ar)⁺ ⊓ Eq := by
       gcongr
-      exact cosatisfies_of_satisfies _ ae guarantee hSatisfies
+      exact cosatisfies_of_satisfies ae guarantee hSatisfies
     _ = (ae.ar)⁺ ⊓ Eq := by
       rw [sup_idem]
     _ ≤ ae.ar ⊓ Eq := by

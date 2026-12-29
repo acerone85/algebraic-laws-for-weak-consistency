@@ -35,7 +35,7 @@ variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
-variable {ae : AbstractExecution h}
+variable (ae : AbstractExecution h)
 
 /-- The filter selecting writers of `x` before arbitration in the update-atomicity axiom. -/
 @[expose]
@@ -97,9 +97,9 @@ theorem forall_satisfies_iff_iSup_ww_le_vis :
   · intro hSatisfies
     apply iSup_le
     intro x
-    exact (satisfies_iff_ww_le_vis x).mp (hSatisfies x)
+    exact (satisfies_iff_ww_le_vis ae x).mp (hSatisfies x)
   · intro hWwLeVis x
-    apply (satisfies_iff_ww_le_vis x).mpr
+    apply (satisfies_iff_ww_le_vis ae x).mpr
     exact le_trans (le_iSup (fun x : readWrite.Var ↦ ae.ww x) x) hWwLeVis
 
 /-- Update atomicity for `x` makes every write-write dependency on `x` visible. -/
@@ -126,7 +126,7 @@ theorem ua_axiom (hSatisfies : ∀ x : readWrite.Var, Satisfies ae (guarantee x)
     _ ≤ ⨆ _ : readWrite.Var, ae.vis := by
       apply iSup_mono
       intro x
-      exact ua_axiom_per_var x (hSatisfies x)
+      exact ua_axiom_per_var ae x (hSatisfies x)
     _ ≤ ae.vis := by
       exact iSup_const_le
 
@@ -140,7 +140,7 @@ theorem ua_wr_sup_ww_le_vis (x : readWrite.Var) (hSatisfies : Satisfies ae (guar
       exact wr_le_vis _ x
     _ ≤ ae.vis ⊔ ae.vis := by
       gcongr
-      exact ua_axiom_per_var x hSatisfies
+      exact ua_axiom_per_var ae x hSatisfies
     _ = ae.vis := by
       rw [sup_idem]
 
@@ -158,7 +158,7 @@ theorem ua_iSup_wr_sup_iSup_ww_le_vis
     _ ≤ ⨆ x : readWrite.Var, ae.vis := by
       apply iSup_mono
       intro x
-      exact ua_wr_sup_ww_le_vis x (hSatisfies x)
+      exact ua_wr_sup_ww_le_vis ae x (hSatisfies x)
     _ ≤ ae.vis := by
       apply (iSup_le_iff).mpr
       exact fun _ ↦ le_refl ae.vis
@@ -193,7 +193,7 @@ theorem writes_comp_rw_le_ww (x : readWrite.Var)
       exact rw_le_antiVis ae x
     _ ≤ [h.Writes x]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Writes x]ᵣ := by
       gcongr
-      exact cosatisfies_of_satisfies _ _ (guarantee x) hSatisfies
+      exact cosatisfies_of_satisfies _ (guarantee x) hSatisfies
     _ = ae.ww x := by
       exact writes_comp_ar_comp_writes_eq_ww _ x
 
@@ -210,7 +210,7 @@ theorem ww_comp_rw_le_ww_comp_ww (x : readWrite.Var)
     _ ≤ ae.ww x ∘ᵣ ae.ww x := by
       rw [Relation.comp_assoc]
       gcongr
-      exact writes_comp_rw_le_ww _ hSatisfies
+      exact writes_comp_rw_le_ww ae _ hSatisfies
 
 /-- Under update atomicity, write dependencies absorb following anti-dependencies
 on the same variable. -/
@@ -220,7 +220,7 @@ theorem ww_comp_rw_le_ww (x : readWrite.Var)
   calc
     _ = ae.ww x ∘ᵣ ae.rw x := rfl
     _ ≤ ae.ww x ∘ᵣ ae.ww x := by
-      exact ww_comp_rw_le_ww_comp_ww x hSatisfies
+      exact ww_comp_rw_le_ww_comp_ww ae x hSatisfies
     _ ≤ ae.ww x := by
       exact ww_comp_ww_le_ww ae x
 

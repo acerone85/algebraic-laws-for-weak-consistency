@@ -32,20 +32,20 @@ variable [readWrite : ReadWriteBehaviour Behaviour]
 /-- Every write-read edge connects distinct transactions and matches their read and write values. -/
 @[expose]
 def WrWellFormed (wr : readWrite.Var → Rel h.transactions h.transactions) : Prop :=
-  ∀ (reader writer : h.transactions) (x : readWrite.Var),
+  ∀ (x : readWrite.Var) (writer reader : h.transactions),
     wr x writer reader →
       reader ≠ writer ∧ ∃ v, reader ∋[h] .read x v ∧ writer ∋[h] .write x v
 
 /-- Every recorded read has a source in the write-read relation. -/
 @[expose]
 def ReadHasSource (wr : readWrite.Var → Rel h.transactions h.transactions) : Prop :=
-    ∀ (reader : h.transactions) (x : readWrite.Var) (v : readWrite.Val),
+    ∀ (x : readWrite.Var) (reader : h.transactions) (v : readWrite.Val),
       reader ∋[h] .read x v → ∃ writer : h.transactions, wr x writer reader
 
 /-- Each recorded read has at most one source writer for its variable. -/
 @[expose]
 def SingleWriterPerRead (wr : readWrite.Var → Rel h.transactions h.transactions) : Prop :=
-  ∀ (reader writer writer' : h.transactions) (x : readWrite.Var) (v : readWrite.Val),
+  ∀ (x : readWrite.Var) (writer reader writer' : h.transactions) (v : readWrite.Val),
     reader ∋[h] .read x v → wr x writer reader → wr x writer' reader → writer = writer'
 
 /-- Write-write edges strictly and totally order the writers of each variable. -/
@@ -58,13 +58,13 @@ def WwStrictTotalOrderPerVariable (ww : readWrite.Var → Rel h.transactions h.t
 /-- The source of each write-write edge writes the variable. -/
 @[expose]
 def WwLhsIsWriter (ww : readWrite.Var → Rel h.transactions h.transactions) :=
-  ∀ (lhs rhs : h.transactions) (x : readWrite.Var),
+  ∀ (x : readWrite.Var) (lhs rhs : h.transactions),
       ww x lhs rhs → h.Writes x lhs
 
 /-- The target of each write-write edge writes the variable. -/
 @[expose]
 def WwRhsIsWriter (ww : readWrite.Var → Rel h.transactions h.transactions) :=
-  ∀ (lhs rhs : h.transactions) (x : readWrite.Var),
+  ∀ (x : readWrite.Var) (lhs rhs : h.transactions),
       ww x lhs rhs → h.Writes x rhs
 
 /-- Dependencies over a history, with a unique matching source for every read and
@@ -113,7 +113,7 @@ def rw (x : readWrite.Var) : Rel h.transactions h.transactions :=
 theorem irrefl_wr (x : readWrite.Var) : Std.Irrefl (g.wr x) := by
   constructor
   intro t hWr
-  obtain ⟨hNotEqual, _⟩ := g.wr_well_formed t t x hWr
+  obtain ⟨hNotEqual, _⟩ := g.wr_well_formed x t t hWr
   exact hNotEqual rfl
 
 /-- The write order is irreflexive on all participating transactions. -/
@@ -121,7 +121,7 @@ theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
   constructor
   intro t hWW
   have hTWrites : ∃ v, t ∋[h] .write x v :=
-    g.ww_writes_lhs t t x hWW
+    g.ww_writes_lhs x t t hWW
   obtain ⟨v, hTWritesV⟩ := hTWrites
   have hIrrefl := (g.ww_strict_order x).toIrrefl.irrefl
   let t' : {writer : h.transactions | h.Writes x writer} := by
@@ -133,9 +133,9 @@ theorem irrefl_ww (x : readWrite.Var) : Std.Irrefl (g.ww x) := by
 theorem isTrans_ww (x : readWrite.Var) : IsTrans h.transactions (g.ww x) := by
   constructor
   intro s t u hWWST hWWTU
-  have hWritesS : h.Writes x s := g.ww_writes_lhs s _ x hWWST
-  have hWritesT : h.Writes x t := g.ww_writes_rhs _ t x hWWST
-  have hWritesU : h.Writes x u := g.ww_writes_rhs _ u x hWWTU
+  have hWritesS : h.Writes x s := g.ww_writes_lhs x s _ hWWST
+  have hWritesT : h.Writes x t := g.ww_writes_rhs x _ t hWWST
+  have hWritesU : h.Writes x u := g.ww_writes_rhs x _ u hWWTU
   have hTrans := (g.ww_strict_order x).toIsTrans.trans
   let s' : {writer : h.transactions | h.Writes x writer} := by
     exists s
@@ -153,15 +153,15 @@ theorem irrefl_rw (x : readWrite.Var) : Std.Irrefl (g.rw x) := by
   exact hNeT rfl
 
 /-- An anti-dependency connects a reader of `x` to a writer of `x`. -/
-theorem rw_connects_reader_to_writer (x : readWrite.Var) (reader writer : h.transactions) :
-    g.rw x reader writer →
+theorem rw_connects_reader_to_writer (x : readWrite.Var) {reader writer : h.transactions}
+    (hRw : g.rw x reader writer) :
     h.Reads x reader ∧
     h.Writes x writer := by
-  intro ⟨_, readsFromWriter, hWR, hWW⟩
+  obtain ⟨_, readsFromWriter, hWR, hWW⟩ := hRw
   constructor
-  · obtain ⟨_, v, hRead, _⟩ := g.wr_well_formed reader readsFromWriter x hWR
+  · obtain ⟨_, v, hRead, _⟩ := g.wr_well_formed x readsFromWriter reader hWR
     exact ⟨v, hRead⟩
-  · exact g.ww_writes_rhs _ _ x hWW
+  · exact g.ww_writes_rhs x _ _ hWW
 
 end DependencyGraph
 

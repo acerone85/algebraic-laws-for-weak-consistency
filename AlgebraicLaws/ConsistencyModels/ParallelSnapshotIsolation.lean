@@ -37,7 +37,7 @@ variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
-variable {ae : AbstractExecution h}
+variable (ae : AbstractExecution h)
 
 /-- The causality and update-atomicity constraints of parallel snapshot isolation.
 
@@ -61,7 +61,7 @@ theorem writes_comp_wr_sup_ww_star_comp_rw_le_ar
     _ = [h.Writes x]ᵣ ∘ᵣ Relation.ReflTransGen (wr ⊔ ww) ∘ᵣ ae.rw x := rfl
     _ ≤ [h.Writes x]ᵣ ∘ᵣ Relation.ReflTransGen ae.vis ∘ᵣ ae.rw x := by
       gcongr
-      exact ua_iSup_wr_sup_iSup_ww_le_vis hPSI.2
+      exact ua_iSup_wr_sup_iSup_ww_le_vis ae hPSI.2
     _ = [h.Writes x]ᵣ ∘ᵣ (Eq ⊔ ae.vis⁺) ∘ᵣ ae.rw x := by
       rw [reflTransGen_eq_eq_sup_transGen]
     _ = [h.Writes x]ᵣ ∘ᵣ (Eq ⊔ ae.vis) ∘ᵣ ae.rw x := by

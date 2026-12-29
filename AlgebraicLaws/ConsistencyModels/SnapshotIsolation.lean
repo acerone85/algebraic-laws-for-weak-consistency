@@ -46,7 +46,7 @@ variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
-variable {ae : AbstractExecution h}
+variable (ae : AbstractExecution h)
 
 /-- The SI dependency-cycle condition underlying Fekete's robustness criterion.
 
@@ -66,7 +66,7 @@ theorem dependency_criterion_inf_eq_le_bot
     _ = ((wr ⊔ ww) ∘ᵣ Relation.ReflGen rw)⁺ ⊓ Eq := rfl
     _ ≤ (ae.vis ∘ᵣ Relation.ReflGen rw)⁺ ⊓ Eq := by
       gcongr
-      exact sup_le (iSup_wr_le_vis ae) (ua_axiom hSatisfiesUA)
+      exact sup_le (iSup_wr_le_vis ae) (ua_axiom ae hSatisfiesUA)
     _ = (ae.vis ∘ᵣ (Eq ⊔ rw))⁺ ⊓ Eq := by
       congr
       exact reflGen_eq_eq_sup rw
@@ -78,7 +78,7 @@ theorem dependency_criterion_inf_eq_le_bot
       rw [Relation.comp_eq]
     _ ≤ (ae.vis ⊔ ae.ar)⁺ ⊓ Eq := by
       gcongr
-      apply cp_coaxiom hSatisfiesCP
+      apply cp_coaxiom ae hSatisfiesCP
     _ ≤ (ae.ar ⊔ ae.ar)⁺ ⊓ Eq := by
       gcongr
       exact ae.vis_in_ar

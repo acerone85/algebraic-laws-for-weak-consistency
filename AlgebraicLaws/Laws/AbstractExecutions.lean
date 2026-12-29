@@ -37,9 +37,9 @@ section ReadWrite
 variable [readWrite : ReadWriteBehaviour Behaviour]
 
 /-- Each write-read dependency is a visibility edge. -/
-theorem wr_le_vis (ae : AbstractExecution h) :
-    ∀ x : readWrite.Var, ae.wr x ≤ ae.vis := by
-  intro x writer reader hWr
+theorem wr_le_vis (ae : AbstractExecution h) (x : readWrite.Var) :
+    ae.wr x ≤ ae.vis := by
+  intro writer reader hWr
   exact (isVisibleWriter_of_wr ae x hWr).1
 
 /-- The union of all write-read dependencies is contained in visibility. -/
@@ -53,9 +53,9 @@ theorem iSup_wr_le_vis (ae : AbstractExecution h) :
   exact wr_le_vis ae x _ _ hWr
 
 /-- Each write-write dependency respects arbitration. -/
-theorem ww_le_ar (ae : AbstractExecution h) :
-    ∀ x : readWrite.Var, ae.ww x ≤ ae.ar := by
-  intro x writer reader ⟨hAr, _⟩
+theorem ww_le_ar (ae : AbstractExecution h) (x : readWrite.Var) :
+    ae.ww x ≤ ae.ar := by
+  intro writer reader ⟨hAr, _⟩
   exact hAr
 
 /-- The union of all write-write dependencies respects arbitration. -/
@@ -76,7 +76,7 @@ theorem writes_comp_vis_comp_flip_wr_le_reflGen_ar (ae : AbstractExecution h) (x
   intro writer source ⟨writer', ⟨⟨hEq, hWrites⟩, ⟨reader, hVis, hWr⟩⟩⟩
   subst writer'
   apply hWr.2.2
-  exact IsVisibleWriter.isPredecessorWith ae reader writer x ⟨hVis, hWrites⟩
+  exact IsVisibleWriter.isPredecessorWith ae x ⟨hVis, hWrites⟩
 
 /-- An anti-dependency's target cannot be visible to its reader, by maximality
 of the read source among visible writers. No last-write-wins assumption is needed. -/

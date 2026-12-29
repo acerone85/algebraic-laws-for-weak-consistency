@@ -33,7 +33,7 @@ variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
-variable {ae : AbstractExecution h}
+variable (ae : AbstractExecution h)
 
 /-- The identity filter before arbitration in the consistent-prefix axiom. -/
 @[expose]
@@ -97,7 +97,7 @@ theorem cp_axiom (hSatisfies : Satisfies ae guarantee) :
 theorem satisfies_iff_ar_comp_vis_le_vis :
   Satisfies ae guarantee ↔ ae.ar ∘ᵣ ae.vis ≤ ae.vis := by
   constructor
-  · exact cp_axiom
+  · exact cp_axiom ae
   · dsimp only [Satisfies, guarantee, before, after]
     intro hArVisLeVis
     calc
@@ -125,13 +125,13 @@ theorem cp_coaxiom [readWrite : ReadWriteBehaviour Behaviour]
     let rw := ⨆ x : readWrite.Var, ae.rw x
     (ae.vis ∘ᵣ rw) ≤ ae.ar := by
   intro rw
-  have hCoaxiom := cosatisfies_of_satisfies h ae guarantee hSatisfies
+  have hCoaxiom := cosatisfies_of_satisfies ae guarantee hSatisfies
   calc
     _ = ae.vis ∘ᵣ rw := rfl
     _ ≤ ae.vis ∘ᵣ ae.antiVis := by
       gcongr
       exact iSup_rw_le_antiVis ae
-    _ ≤ ae.ar := cosatisfies_iff_vis_comp_antiVis_le_ar.mp hCoaxiom
+    _ ≤ ae.ar := (cosatisfies_iff_vis_comp_antiVis_le_ar ae).mp hCoaxiom
 
 /-- Consistent prefix makes visibility closed under composition. -/
 theorem vis_comp_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae guarantee) :
@@ -141,19 +141,19 @@ theorem vis_comp_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae guarantee) :
     _ ≤ ae.ar ∘ᵣ ae.vis := by
       gcongr
       exact ae.vis_in_ar
-    _ ≤ ae.vis := by exact cp_axiom hSatisfies
+    _ ≤ ae.vis := by exact cp_axiom ae hSatisfies
 
 /-- Under consistent prefix, every nonempty visibility path is a visibility edge. -/
 theorem transGen_vis_le_vis_of_satisfies (hSatisfies : Satisfies ae guarantee) :
     ae.vis⁺ ≤ ae.vis := by
   let : IsTrans h.transactions ae.vis :=
-    isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies hSatisfies)
+    isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies ae hSatisfies)
   exact le_of_eq (Relation.transGen_eq_self (r := ae.vis))
 
 /-- Every abstract execution satisfying the consistent-prefix axiom is causal. -/
 theorem isCausal_of_satisfies (hSatisfies : Satisfies ae guarantee) :
     ae.IsCausal := by
-  exact isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies hSatisfies)
+  exact isTrans_iff_comp_le_self.mpr (vis_comp_vis_le_vis_of_satisfies ae hSatisfies)
 
 end ConsistentPrefix
 end AlgebraicLaws

@@ -36,7 +36,7 @@ variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
 variable [serialisableMarker : SerialisableMarkerBehaviour Behaviour]
-variable {ae : AbstractExecution h}
+variable (ae : AbstractExecution h)
 
 /-- Restrict a relation to paths between serialisable transactions, allowing
 read-dependency paths before and after the relation. -/
@@ -105,9 +105,9 @@ theorem cosatisfies_iff_serialisable_comp_antiVis_comp_serialisable_sdiff_eq_le_
   rfl
 
 /-- Every protected anti-dependency respects arbitration in a causal red-blue execution. -/
-theorem protect_rw_le_ar (hCausal : ae.IsCausal) (hRB : Satisfies ae guarantee) :
-    ∀ x : readWrite.Var, protect ae (ae.rw x) ≤ ae.ar := by
-  intro x
+theorem protect_rw_le_ar (x : readWrite.Var)
+    (hCausal : ae.IsCausal) (hRB : Satisfies ae guarantee) :
+    protect ae (ae.rw x) ≤ ae.ar := by
   unfold protect
   extract_lets wr
   calc
@@ -147,7 +147,7 @@ theorem protect_rw_le_ar (hCausal : ae.IsCausal) (hRB : Satisfies ae guarantee) 
       rw [← comp_diagonalTest_sdiff_eq_sdiff_comp_diagonalTest,
         diagonalTest_comp_sdiff_eq_sdiff_diagonalTest_comp]
     _ ≤ ae.ar := by
-      exact cosatisfies_of_satisfies h ae guarantee hRB
+      exact cosatisfies_of_satisfies ae guarantee hRB
 
 /-- The protected union of all anti-dependencies respects arbitration in a
 causal red-blue execution. -/
@@ -160,7 +160,7 @@ theorem protect_iSup_rw_le_ar (hCausal : ae.IsCausal)
     _ = protect ae rw := rfl
     _ = ⨆ x : readWrite.Var, protect ae (ae.rw x) :=
       protect_iSup ae (fun x => ae.rw x)
-    _ ≤ ae.ar := iSup_le (protect_rw_le_ar hCausal hRB)
+    _ ≤ ae.ar := iSup_le (fun x ↦ protect_rw_le_ar ae x hCausal hRB)
 
 /-- WR, WW, and protected RW dependencies are jointly included in arbitration.
 Each dependency relation is the union over all variables. -/
@@ -177,7 +177,7 @@ theorem dependency_criterion_le_ar (hCausal : ae.IsCausal)
       gcongr
       · exact le_trans (iSup_wr_le_vis ae) ae.vis_in_ar
       · exact iSup_ww_le_ar ae
-      · exact protect_iSup_rw_le_ar hCausal hRB
+      · exact protect_iSup_rw_le_ar ae hCausal hRB
     _ = ae.ar := by simp only [sup_idem]
 
 /-- WR, WW, and protected RW dependencies cannot form a cycle in a causal
@@ -193,7 +193,7 @@ theorem dependency_criterion_inf_eq_le_bot (hCausal : ae.IsCausal)
     _ = (wr ⊔ ww ⊔ protect ae rw)⁺ ⊓ Eq := rfl
     _ ≤ ae.ar⁺ ⊓ Eq := by
       gcongr
-      exact dependency_criterion_le_ar hCausal hRB
+      exact dependency_criterion_le_ar ae hCausal hRB
     _ ≤ ae.ar ⊓ Eq := by
       gcongr
       exact transGen_ar_le_ar ae

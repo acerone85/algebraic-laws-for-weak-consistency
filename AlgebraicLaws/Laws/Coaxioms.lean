@@ -25,12 +25,10 @@ universe w s b
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 /-- An axiom implies its co-axiom for arbitrary relation transformers. -/
-theorem cosatisfies_of_satisfies :
-    ∀ (h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session))
-      (ae : AbstractExecution h)
-      (cg : ConsistencyGuarantee (Tx := h.transactions)),
-    Satisfies (h := h) ae cg → Cosatisfies (h := h) ae cg := by
-  intro h ae cg hSatisfies
+theorem cosatisfies_of_satisfies
+    {h : History (Tx := Tx) (Behaviour := Behaviour) (Session := Session)}
+    (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions))
+    (hSatisfies : Satisfies ae cg) : Cosatisfies ae cg := by
   unfold Satisfies at hSatisfies
   unfold Cosatisfies
   intro s t hCosatisfies
@@ -81,7 +79,7 @@ theorem satisfies_iff_cosatisfies
     (ae : AbstractExecution h) (cg : ConsistencyGuarantee (Tx := h.transactions)) :
     Satisfies ae cg ↔ Cosatisfies ae cg := by
   constructor
-  · exact cosatisfies_of_satisfies h ae cg
+  · exact cosatisfies_of_satisfies ae cg
   · exact satisfies_of_cosatisfies ae cg
 
 /-- Arbitration followed by the after relation and anti-visibility remains anti-visible
@@ -102,7 +100,7 @@ theorem ar_comp_after_comp_antiVis_inf_before_top_flip_le_antiVis
     rw [hEq] at hArSS'
     exact ae.ar_total_order.irrefl _ hArSS'
   have hARS'S : ae.ar s' s := by
-    apply cosatisfies_of_satisfies h ae cg hSatisfies
+    apply cosatisfies_of_satisfies ae cg hSatisfies
     constructor
     · exists t'
       apply And.intro hAfterS'T'
@@ -132,7 +130,7 @@ theorem antiVis_comp_before_comp_ar_inf_after_top_flip_le_antiVis
     rw [hEq] at hArT'T
     exact ae.ar_total_order.irrefl _ hArT'T
   have hArTT' : ae.ar t t' := by
-    apply cosatisfies_of_satisfies h ae cg hSatisfies
+    apply cosatisfies_of_satisfies ae cg hSatisfies
     constructor
     · exists s
       apply And.intro hAfterTS
@@ -154,7 +152,7 @@ theorem diagonalTest_comp_antiVis_comp_diagonalTest_le_vis
   have ⟨⟨s', ⟨hAfter, ⟨t', ⟨hAntiVis, hBefore⟩⟩⟩⟩, hNeq⟩ := hAxiom
   have ⟨hEqSS', _⟩ := hAfter
   have ⟨hEqTT', _⟩ := hBefore
-  have hAtST := cosatisfies_of_satisfies _ ae _ hSatisfies _ _ hAxiom
+  have hAtST := cosatisfies_of_satisfies ae _ hSatisfies _ _ hAxiom
   apply hSatisfies
   dsimp only
   rw [← hEqSS'] at hAfter

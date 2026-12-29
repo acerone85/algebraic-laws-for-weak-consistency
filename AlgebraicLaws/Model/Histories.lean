@@ -132,7 +132,7 @@ namespace History
 variable (h : History (Behaviour := Behaviour) (Tx := Tx) (Session := Session))
 
 /-- Transactions in the same session are equal or ordered in one direction. -/
-theorem same_session_comparable (s t : h.transactions)
+theorem same_session_comparable {s t : h.transactions}
     (hs : h.sessionOrder.sessionOf s = h.sessionOrder.sessionOf t) :
     s = t ∨ h.sessionOrder.so s t ∨ h.sessionOrder.so t s := by
   by_cases heq : s = t

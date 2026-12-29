@@ -62,9 +62,8 @@ theorem apply_top_inf_le (ρ : SpecificationFunction (Tx := Tx)) [IsLocal ρ] (r
 /-- Local specification functions preserve binary unions of relations. -/
 theorem map_sup
     (ρ : SpecificationFunction)
-    [IsLocal ρ] :
-    ∀ r₁ r₂ : Rel Tx Tx, ρ (r₁ ⊔ r₂) = (ρ r₁) ⊔ (ρ r₂) := by
-  intro r₁ r₂
+    [IsLocal ρ] (r₁ r₂ : Rel Tx Tx) :
+    ρ (r₁ ⊔ r₂) = (ρ r₁) ⊔ (ρ r₂) := by
   have hSpecificationSup := IsLocal.eq_top_inf_reflGen (ρ := ρ) (r₁ ⊔ r₂)
   have hSpecificationR1 := IsLocal.eq_top_inf_reflGen (ρ := ρ) r₁
   have hSpecificationR2 := IsLocal.eq_top_inf_reflGen (ρ := ρ) r₂
@@ -110,9 +109,8 @@ theorem iSup_relationSingleton_eq_apply_top
 intersected with the reflexive closure of the input relation. -/
 theorem eq_iSup_relationSingleton_inf_reflGen
     (ρ : SpecificationFunction)
-    [IsLocal ρ] :
-    ∀ r : Rel Tx Tx, ρ r = (⨆ (s : Tx) (t : Tx), ρ (relationSingleton s t)) ⊓ Relation.ReflGen r := by
-  intro r
+    [IsLocal ρ] (r : Rel Tx Tx) :
+    ρ r = (⨆ (s : Tx) (t : Tx), ρ (relationSingleton s t)) ⊓ Relation.ReflGen r := by
   rw [iSup_relationSingleton_eq_apply_top ρ]
   exact IsLocal.eq_top_inf_reflGen (ρ := ρ) r
 

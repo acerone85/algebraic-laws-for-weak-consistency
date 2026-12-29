@@ -110,15 +110,15 @@ theorem diagonalTest_comp_eq_self (r : Rel α α) (p : α → Prop) (h : ∀ x y
     exists x
 
 /-- A source selected by a diagonal test satisfies its predicate. -/
-theorem of_diagonalTest_comp (p : α → Prop) :
-    ∀ (r : Rel α α) (x y : α), ([p]ᵣ ∘ᵣ r) x y → p x := by
-  intro r x y ⟨z, ⟨⟨_, hP⟩, _⟩⟩
+theorem of_diagonalTest_comp (r : Rel α α) (p : α → Prop) {x y : α}
+    (hComp : ([p]ᵣ ∘ᵣ r) x y) : p x := by
+  obtain ⟨z, ⟨⟨_, hP⟩, _⟩⟩ := hComp
   exact hP
 
 /-- A target selected by a diagonal test satisfies its predicate. -/
-theorem of_comp_diagonalTest (p : α → Prop) :
-    ∀ (r : Rel α α) (x y : α), (r ∘ᵣ [p]ᵣ) x y → p y := by
-  intro r x y ⟨z, ⟨_, ⟨hEq, hP⟩⟩⟩
+theorem of_comp_diagonalTest (r : Rel α α) (p : α → Prop) {x y : α}
+    (hComp : (r ∘ᵣ [p]ᵣ) x y) : p y := by
+  obtain ⟨z, ⟨_, ⟨hEq, hP⟩⟩⟩ := hComp
   rw [← hEq]
   exact hP
 
@@ -435,7 +435,7 @@ theorem diagonalTest_idem (p : α → Prop) :
     exact And.intro rfl hPY
 
 /-- Prepending a diagonal test can only restrict a relation. -/
-theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
+theorem diagonalTest_comp_le (r : Rel α α) (p : α → Prop) :
     [p]ᵣ ∘ᵣ r ≤ r := by
   calc
     _ = [p]ᵣ ∘ᵣ r := rfl
@@ -445,7 +445,7 @@ theorem diagonalTest_comp_le (p : α → Prop) (r : Rel α α) :
     _ ≤ r := by rw [Relation.eq_comp]
 
 /-- Surrounding a relation with diagonal tests can only restrict its edges. -/
-theorem diagonalTest_comp_comp_diagonalTest_le (p q : α → Prop) (r : Rel α α) :
+theorem diagonalTest_comp_comp_diagonalTest_le (r : Rel α α) (p q : α → Prop) :
     [p]ᵣ ∘ᵣ r ∘ᵣ [q]ᵣ ≤ r := by
   calc
     _ ≤ Eq ∘ᵣ r ∘ᵣ Eq := by
