@@ -207,12 +207,14 @@ def extract (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWrite
   ww_writes_rhs := ww_rhs_is_writer ae
 
 /-- Extraction preserves the execution's read-from relations. -/
+@[simp]
 theorem extract_wr
     (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
     (ae.extract hLww).wr = ae.wr := by
   rfl
 
 /-- Extraction preserves the execution's write-write relations. -/
+@[simp]
 theorem extract_ww
     (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
     (ae.extract hLww).ww = ae.ww := by

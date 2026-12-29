@@ -454,7 +454,7 @@ theorem diagonalTest_comp_comp_diagonalTest_le (r : Rel α α) (p q : α → Pro
 
 scoped postfix:max "⁺" => Relation.TransGen
 
-attribute [gcongr] Relation.TransGen.mono Relation.ReflTransGen.mono
+attribute [gcongr] Relation.ReflGen.mono Relation.TransGen.mono Relation.ReflTransGen.mono
 
 /-- A nonempty path is a single edge or an edge followed by a nonempty path. -/
 theorem transGen_eq_sup_comp_transGen {r : Rel α α} :

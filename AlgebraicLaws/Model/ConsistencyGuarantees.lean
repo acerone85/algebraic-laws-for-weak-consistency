@@ -27,12 +27,8 @@ universe w s b
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 /-- The relation containing exactly the ordered pair `(s, t)`. -/
+@[expose]
 def relationSingleton (s t : Tx) : Rel Tx Tx := fun s' t' => s = s' ∧ t = t'
-
-/-- Membership in a singleton relation fixes both endpoints. -/
-theorem relationSingleton_apply (s t : Tx) {s' t' : Tx} :
-    relationSingleton s t s' t' ↔ s = s' ∧ t = t' := by
-  rfl
 
 /-- A specification function is local when it filters the input's reflexive closure
 through its value on the universal relation. -/
