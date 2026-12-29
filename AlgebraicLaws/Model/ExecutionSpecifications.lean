@@ -13,5 +13,8 @@ set_option linter.style.header false
 /-!
 # Execution specifications
 
-Umbrella module for execution specifications and their induced consistency models.
+Umbrella module for generic execution specifications and the catalogue of named
+specifications, induced history-level models, and their comparisons.
+Import `AlgebraicLaws.Model.ExecutionSpecifications.Basic` directly when only the
+generic witness and model semantics are needed.
 -/

@@ -587,6 +587,7 @@ theorem comp_reflTransGen_comp_eq_transGen (r s : Rel α α) :
       simp only [← Relation.comp_assoc, comp_reflTransGen_slide]
     _ = (r ∘ᵣ s)⁺ := by rw [reflTransGen_comp_eq_transGen]
 
+/-- Pointwise implication between predicates induces inclusion between their diagonal tests. -/
 @[gcongr]
 theorem diagonalTest_mono {p q : α → Prop} (hPQ : p ≤ q) :
     [p]ᵣ ≤ [q]ᵣ := by
@@ -594,6 +595,7 @@ theorem diagonalTest_mono {p q : α → Prop} (hPQ : p ≤ q) :
   apply And.intro hEq
   exact hPQ s hP
 
+/-- A relation is transitive exactly when composing it with itself adds no edges. -/
 theorem isTrans_iff_comp_le_self {r : Rel α α} :
   IsTrans α r ↔ r ∘ᵣ r ≤ r := by
   constructor

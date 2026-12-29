@@ -16,8 +16,17 @@ set_option linter.style.header false
 /-!
 # Abstract executions
 
-Visibility and arbitration over a fixed history, together with causality and
-operations for selecting the last arbitration predecessor satisfying a predicate.
+An abstract execution fixes visibility and strict total arbitration over a finite
+history, with visibility included in arbitration. Causality is the separate requirement
+that visibility is transitive; session-order preservation is not imposed by the structure.
+
+The predecessor predicates and selection functions describe the greatest arbitration
+predecessor satisfying a predicate. With a read/write behaviour interpretation, visible
+writers and last write wins (LWW) relate read values to the greatest visible writer.
+
+Extensionality compares visibility and arbitration. Further results show uniqueness
+when the history has at most one transaction and characterise when some history admits
+distinct executions.
 -/
 
 public section

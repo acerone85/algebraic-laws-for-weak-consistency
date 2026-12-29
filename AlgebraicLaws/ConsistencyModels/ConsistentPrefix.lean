@@ -93,6 +93,7 @@ theorem cp_axiom (hSatisfies : Satisfies ae guarantee) :
     _ ≤ ae.vis := by
       exact hSatisfies
 
+/-- The consistent-prefix axiom is equivalent to closure of visibility under preceding arbitration. -/
 theorem satisfies_iff_ar_comp_vis_le_vis :
   Satisfies ae guarantee ↔ ae.ar ∘ᵣ ae.vis ≤ ae.vis := by
   constructor

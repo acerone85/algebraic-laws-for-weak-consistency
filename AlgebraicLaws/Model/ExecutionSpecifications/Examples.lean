@@ -36,8 +36,19 @@ The comparison theorems use these local abbreviations:
 | RB | `RedBlue` |
 
 Each namespace provides an execution `specification` and its induced history-level
-`model`. The abbreviations in theorem statements refer to models; results whose
-names contain `_spec_` compare execution specifications.
+`model`. All seven specifications include LWW. The CC, PSI, and RedBlue definitions
+explicitly require causal visibility; SER, CP, and SI imply it through their axioms.
+Session-order preservation is not an implicit requirement of these definitions.
+
+The abbreviations in theorem statements refer to models; results whose names contain
+`_spec_` compare execution specifications. Specification inclusions lift to model
+inclusions by reusing the execution witness.
+
+At the specification level, PSI equals CC intersected with UA, and SI equals CP
+intersected with UA. These equalities require one execution to satisfy both components.
+At the history-model level, only the corresponding inclusions are established: model
+intersection permits different execution witnesses. Strictness of named-model
+inclusions is not established here.
 -/
 
 public section

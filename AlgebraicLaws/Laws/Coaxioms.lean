@@ -12,8 +12,13 @@ set_option linter.style.header false
 /-!
 # Co-axioms
 
-Satisfaction of an abstract-execution axiom implies its induced co-axiom.
-The argument uses total arbitration, without requiring causality or last write wins.
+An abstract execution satisfies an axiom exactly when it satisfies the induced co-axiom.
+The equivalence uses strict total arbitration and visibility's inclusion in arbitration;
+it requires neither locality, causality, nor last write wins.
+
+The two further laws of Figure 3(d) require locality only of the guarantee component
+they use: `before` for the arbitration-prefix law and `after` for its dual.
+A separate result specialises diagonal-test guarantees to visibility bounds.
 -/
 
 public section

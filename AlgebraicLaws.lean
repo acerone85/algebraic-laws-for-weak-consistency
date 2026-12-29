@@ -19,3 +19,15 @@ public import AlgebraicLaws.ConsistencyModels.UpdateAtomic
 public import AlgebraicLaws.ConsistencyModels.SnapshotIsolation
 public import AlgebraicLaws.ConsistencyModels.ParallelSnapshotIsolation
 public import AlgebraicLaws.ConsistencyModels.RedBlue
+
+/-!
+# Algebraic laws for weak consistency
+
+Umbrella import for the relation infrastructure, transaction histories, abstract
+executions, dependency graphs and extraction, consistency guarantees, algebraic
+laws, and named execution specifications with their induced history-level models.
+
+Import an individual module to use a smaller part of the development. In particular,
+`AlgebraicLaws.Model.ExecutionSpecifications.Basic` provides the generic execution
+specification semantics without importing the catalogue of named models.
+-/

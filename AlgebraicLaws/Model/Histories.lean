@@ -99,7 +99,7 @@ variable [serialisableFlags : SerialisableMarkerBehaviour Behaviour]
 
 variable (h : History (Behaviour := Behaviour) (Tx := Tx) (Session := Session))
 
-/-- Transaction `t` performs the given observable operation. -/
+/-- Transaction `t` is marked as serialisable by its stored behaviour's marker interpretation. -/
 @[expose]
 def Serialisable (t : h.transactions) : Prop :=
   serialisableFlags.serialisable (h.transactionBehaviour t)

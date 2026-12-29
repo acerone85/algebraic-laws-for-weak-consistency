@@ -15,10 +15,14 @@ set_option linter.style.header false
 
 Write-read dependencies select the last visible writer of each variable read by a
 transaction. Write-write dependencies restrict arbitration to writers of the same
-variable.
+variable. Read-write anti-dependencies connect readers to writers that follow their
+read source in that variable's write order, excluding self-edges.
 
-An abstract execution satisfying last write wins for every reader and variable
-therefore determines a well-formed dependency graph over the same history.
+These dependency relations are defined without assuming causality or last write wins
+(LWW). LWW for every reader and variable supplies read-source existence and agreement
+between read and written values, allowing `AbstractExecution.extract` to construct a
+well-formed dependency graph over the same history. Causality is not required.
+Projection lemmas identify the extracted graph's relations with the execution relations.
 -/
 
 public section
@@ -39,8 +43,9 @@ variable (ae : AbstractExecution h)
 
 /-! ## Write-read dependencies -/
 
-/-- Relates a reader of `x` to its last visible writer, with the writer as the
-left endpoint. Matching read and write values follow from last write wins. -/
+/-- Relates the last visible writer of `x` to its reader, with the writer as the
+left endpoint and the reader as the right endpoint. Matching read and write values
+follow from last write wins. -/
 @[expose]
 def wr (x : readWrite.Var) : Rel h.transactions h.transactions :=
   fun writer reader =>

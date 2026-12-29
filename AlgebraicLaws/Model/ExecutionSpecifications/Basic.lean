@@ -81,6 +81,8 @@ theorem not_inf_modelOf_le_modelOf_inf
   · exists ae1
   · exists ae2
 
+/-- Strengthening an execution specification can only restrict its induced history-level model.
+The implication reuses the same abstract-execution witness. -/
 @[gcongr]
 theorem modelOf_monotone
     (es1 es2 : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour))
