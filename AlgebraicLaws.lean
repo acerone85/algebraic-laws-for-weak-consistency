@@ -7,6 +7,7 @@ public import AlgebraicLaws.Model.Behaviours
 public import AlgebraicLaws.Model.AbstractExecutions
 public import AlgebraicLaws.Model.ExecutionSpecifications
 public import AlgebraicLaws.Model.DependencyGraphs
+public import AlgebraicLaws.Model.GraphSpecifications
 public import AlgebraicLaws.Model.Extraction
 public import AlgebraicLaws.Model.ConsistencyGuarantees
 public import AlgebraicLaws.Laws.Coaxioms
@@ -25,7 +26,7 @@ public import AlgebraicLaws.ConsistencyModels.RedBlue
 
 Umbrella import for the relation infrastructure, transaction histories, abstract
 executions, dependency graphs and extraction, consistency guarantees, algebraic
-laws, and named execution specifications with their induced history-level models.
+laws, and execution and graph specifications with their induced history-level models.
 
 Import an individual module to use a smaller part of the development. In particular,
 `AlgebraicLaws.Model.ExecutionSpecifications.Basic` provides the generic execution

@@ -28,7 +28,7 @@ universe w s b u
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 
 /-- A history bundled with an abstract execution over that history. -/
-abbrev HistoryWitness :=
+abbrev ExecutionWitness :=
   Σ h : History (Tx := Tx) (Session := Session) Behaviour, AbstractExecution h
 
 /-- A property of histories bundled with their abstract executions.
@@ -37,7 +37,7 @@ Infimum (`⊓`) and indexed infimum (`⨅`) require the same execution witness t
 satisfy all specifications. Infima of the induced history-level models may use
 separate execution witnesses. -/
 abbrev ExecutionSpecification :=
-  HistoryWitness (Tx := Tx) (Session := Session) (Behaviour := Behaviour) → Prop
+  ExecutionWitness (Tx := Tx) (Session := Session) (Behaviour := Behaviour) → Prop
 
 /-- The consistency model admitting precisely the histories with an execution satisfying `es`.
 
@@ -141,7 +141,7 @@ theorem not_iInf_modelOf_le_modelOf_iInf {Index : Type u} [DecidableEq Index]
 @[ext]
 theorem ExecutionSpecification.ext
     {lhes rhes : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
-    (hforAll : ∀ hw : HistoryWitness, lhes hw = rhes hw) :
+    (hforAll : ∀ ew : ExecutionWitness, lhes ew = rhes ew) :
     lhes = rhes := by
   funext witness
   exact hforAll witness
