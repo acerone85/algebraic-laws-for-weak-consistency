@@ -66,8 +66,7 @@ theorem irrefl_wr (x : readWrite.Var) : Std.Irrefl (ae.wr x) := by
   exact (irrefl_vis ae).irrefl _ hVisTT
 
 /-- Under last write wins, each write-read edge has distinct endpoints and matching values. -/
-theorem wr_well_formed
-    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) :
+theorem wr_well_formed (hLww : ae.IsLWW) :
     WrWellFormed h ae.wr := by
   intro x writer reader ⟨⟨v, hReadsV⟩, hLastPredecessor⟩
   constructor
@@ -83,12 +82,10 @@ theorem wr_well_formed
       exact hLastWriteMatchesRead hReadsV writer hLastPredecessor
 
 /-- Under last write wins, every recorded read has a write-read source. -/
-theorem wr_read_has_source
-    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x) :
+theorem wr_read_has_source (hLww : ae.IsLWW) :
     ReadHasSource h ae.wr := by
   intro x reader v hReadsV
   unfold wr
-  unfold LastWriterWins at hLww
   have ⟨⟨writer, hVisibleWriter⟩, _⟩ := hLww reader x v hReadsV
   have ⟨maxWriter, hMaxWriter⟩ :=
     IsVisibleWriter.exists_isLastPredecessorWith ae x hVisibleWriter
@@ -200,7 +197,7 @@ def rw (x : readWrite.Var) : Rel h.transactions h.transactions :=
 
 /-- Extracts a dependency graph over the same history from an abstract execution
 satisfying last write wins for every reader and variable. -/
-def extract (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+def extract (hLww : ae.IsLWW) :
     DependencyGraph h where
   wr := ae.wr
   ww := ae.ww
@@ -213,24 +210,43 @@ def extract (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWrite
 
 /-- Extraction preserves the execution's read-from relations. -/
 @[simp]
-theorem extract_wr
-    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+theorem extract_wr (hLww : ae.IsLWW) :
     (ae.extract hLww).wr = ae.wr := by
   rfl
 
 /-- Extraction preserves the execution's write-write relations. -/
 @[simp]
-theorem extract_ww
-    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+theorem extract_ww (hLww : ae.IsLWW) :
     (ae.extract hLww).ww = ae.ww := by
   rfl
 
 /-- Read-write anti-dependencies agree with those of the extracted dependency graph. -/
-theorem rw_eq_extract_rw (x : readWrite.Var)
-    (hLww : ∀ (reader : h.transactions) (x : readWrite.Var), LastWriterWins ae reader x) :
+theorem rw_eq_extract_rw (x : readWrite.Var) (hLww : ae.IsLWW) :
     ae.rw x = (ae.extract hLww).rw x := by
   rfl
 
 end AbstractExecution
+
+namespace DependencyGraph
+
+variable {h}
+
+/-- Agreement with a dependency graph's write-read relation suffices for last write wins.
+The graph supplies a matching source for each read, and execution WR makes it the
+last visible writer. -/
+theorem isLWW_of_wr_eq (ae : AbstractExecution h) (g : DependencyGraph h)
+    (hEqWr : ae.wr = g.wr) : ae.IsLWW := by
+  intro reader x v hRead
+  obtain ⟨writer, hWr⟩ := g.read_has_source x reader v hRead
+  have hWrite := g.write_of_wr_of_read hWr hRead
+  rw [← hEqWr] at hWr
+  constructor
+  · exact ⟨writer, ae.isVisibleWriter_of_wr x hWr⟩
+  · intro _ maxWriter hMax
+    have hEq := AbstractExecution.IsLastPredecessorWith.unique ae hMax hWr.2
+    rw [hEq]
+    exact hWrite
+
+end DependencyGraph
 
 end AlgebraicLaws

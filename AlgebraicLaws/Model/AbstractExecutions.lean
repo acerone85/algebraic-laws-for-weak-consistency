@@ -375,6 +375,10 @@ def LastWriterWins (reader : h.transactions) (x : readWrite.Var) : Prop :=
         x) ∧
       LastVisibleWriterMatchesRead ae (reader := reader) x v
 
+/-- Last write wins holds for every reader and variable in the execution. -/
+abbrev IsLWW : Prop :=
+  ∀ (reader : h.transactions) (x : readWrite.Var), ae.LastWriterWins reader x
+
 /-- A visible writer is an arbitration predecessor satisfying the visible-writer predicate. -/
 theorem IsVisibleWriter.isPredecessorWith (x : readWrite.Var) {reader writer : h.transactions}
     (hVisibleWriter : IsVisibleWriter ae reader writer x) :

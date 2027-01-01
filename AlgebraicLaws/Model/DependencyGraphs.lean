@@ -69,6 +69,7 @@ def WwRhsIsWriter (ww : readWrite.Var → Rel h.transactions h.transactions) :=
 
 /-- Dependencies over a history, with a unique matching source for every read and
 a strict total write order for each variable. -/
+@[ext]
 structure DependencyGraph where
   /-- Relates a source writer to a transaction that reads its value. -/
   wr : readWrite.Var → Rel h.transactions h.transactions
@@ -160,6 +161,26 @@ theorem rw_connects_reader_to_writer (x : readWrite.Var) {reader writer : h.tran
   · obtain ⟨_, v, hRead, _⟩ := g.wr_well_formed x readsFromWriter reader hWR
     exact ⟨v, hRead⟩
   · exact g.ww_writes_rhs x _ _ hWW
+
+theorem write_of_wr_of_read {x : readWrite.Var}
+    {writer reader : h.transactions} {v : readWrite.Val}
+    (hWr : g.wr x writer reader)
+    (hRead : reader∋[h] .read x v) :
+    writer ∋[h] .write x v := by
+  obtain ⟨_, w, hReaderReadsW, hWriterWritesW⟩ := g.wr_well_formed x writer reader hWr
+  have hVEqW := History.read_unique hRead hReaderReadsW
+  rw [hVEqW]
+  exact hWriterWritesW
+
+theorem read_of_wr_of_write {x : readWrite.Var}
+    {writer reader : h.transactions} {v : readWrite.Val}
+    (hWr : g.wr x writer reader)
+    (hWrite : writer∋[h] .write x v) :
+    reader ∋[h] .read x v := by
+  obtain ⟨_, w, hReaderReadsW, hWriterWritesW⟩ := g.wr_well_formed x writer reader hWr
+  have hVEqW := History.write_unique hWrite hWriterWritesW
+  rw [hVEqW]
+  exact hReaderReadsW
 
 end DependencyGraph
 

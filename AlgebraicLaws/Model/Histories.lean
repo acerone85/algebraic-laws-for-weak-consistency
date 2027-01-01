@@ -114,6 +114,24 @@ variable (h : History (Behaviour := Behaviour) (Tx := Tx) (Session := Session))
 
 variable [readWrite : ReadWriteBehaviour Behaviour]
 
+section
+
+variable {h}
+
+theorem read_unique : t ∋[h] .read x v → t ∋[h] .read x w → v = w := by
+  simp only [History.Performs]
+  intro hReadsV hReadsW
+  rw [hReadsV] at hReadsW
+  exact Option.some.inj hReadsW
+
+theorem write_unique : t ∋[h] .write x v → t ∋[h] .write x w → v = w := by
+  simp only [History.Performs]
+  intro hWritesV hWritesW
+  rw [hWritesV] at hWritesW
+  exact Option.some.inj hWritesW
+
+end
+
 /-- The predicate selecting participating transactions that write some value to `x`. -/
 @[expose]
 def Writes (x : readWrite.Var) :=

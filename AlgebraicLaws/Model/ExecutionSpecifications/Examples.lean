@@ -65,7 +65,7 @@ namespace ExecutionSpecification
 
 /-- Every read in the execution satisfies last write wins. -/
 def lww : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
-  fun ⟨h, ae⟩ ↦ ∀ (t : h.transactions) (x : readWrite.Var), AbstractExecution.LastWriterWins ae t x
+  fun ⟨_, ae⟩ ↦ ae.IsLWW
 
 end ExecutionSpecification
 

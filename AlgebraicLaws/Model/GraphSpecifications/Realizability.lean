@@ -27,4 +27,20 @@ universe w s b
 variable {Tx : Type w} {Session : Type s} {Behaviour : Type b}
 variable [readWrite : ReadWriteBehaviour Behaviour]
 
+variable {h : History (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
+
+/-- A graph is realisable if an LWW execution over the same history extracts to it. -/
+@[expose]
+def Realisable (g : DependencyGraph h) : Prop :=
+  ∃ (ae : AbstractExecution h) (hLww : ae.IsLWW), ae.extract hLww = g
+
+/-- An execution with the graph's WR and WW relations witnesses its realisability. -/
+theorem from_dep_eqs (g : DependencyGraph h) :
+    (∃ ae : AbstractExecution h, ae.wr = g.wr ∧ ae.ww = g.ww) → Realisable g := by
+  intro ⟨ae, hEqWr, hEqWw⟩
+  refine ⟨ae, g.isLWW_of_wr_eq ae hEqWr, ?_⟩
+  ext : 1
+  · simpa using hEqWr
+  · simpa using hEqWw
+
 end AlgebraicLaws
