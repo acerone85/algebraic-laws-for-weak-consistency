@@ -69,6 +69,14 @@ def lww : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := B
 
 end ExecutionSpecification
 
+namespace ReadAtomic
+def specification : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  ExecutionSpecification.lww
+
+def model : ConsistencyModel (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  modelOf specification
+end ReadAtomic
+
 namespace Serialisability
 
 /-- The serialisability axiom requires visibility to contain arbitration. -/
@@ -385,6 +393,42 @@ theorem ser_spec_le_psi_spec :
   refine le_trans ?_ cc_inf_ua_spec_le_psi_spec
   exact le_inf ser_spec_le_cc_spec ser_spec_le_ua_spec
 
+/-- Every update-atomic execution satisfies the Read Atomic specification. -/
+theorem ua_spec_le_ra_spec :
+    UpdateAtomic.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
+      ReadAtomic.specification := by
+  exact inf_le_right
+
+/-- Every causally consistent execution satisfies the Read Atomic specification. -/
+theorem cc_spec_le_ra_spec :
+    CausalConsistency.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
+      ReadAtomic.specification := by
+  exact inf_le_right
+
+/-- Every consistent-prefix execution satisfies the Read Atomic specification. -/
+theorem cp_spec_le_ra_spec :
+    ConsistentPrefix.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
+      ReadAtomic.specification := by
+  exact inf_le_right
+
+/-- Every PSI execution satisfies the Read Atomic specification. -/
+theorem psi_spec_le_ra_spec :
+    ParallelSnapshotIsolation.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
+      ReadAtomic.specification := by
+  exact inf_le_right
+
+/-- Every SI execution satisfies the Read Atomic specification. -/
+theorem si_spec_le_ra_spec :
+    SnapshotIsolation.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
+      ReadAtomic.specification := by
+  exact inf_le_right
+
+/-- Every serialisable execution satisfies the Read Atomic specification. -/
+theorem ser_spec_le_ra_spec :
+    Serialisability.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
+      ReadAtomic.specification := by
+  exact inf_le_right
+
 /-- Every serialisable history belongs to the update-atomic consistency model. -/
 theorem ser_le_ua :
   let SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
@@ -491,9 +535,63 @@ theorem ser_le_psi :
   intro SER PSI
   exact modelOf_monotone _ _ ser_spec_le_psi_spec
 
+/-- Every update-atomic history belongs to the Read Atomic model. -/
+theorem ua_le_ra :
+  let UA := UpdateAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let RA := ReadAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  UA ≤ RA := by
+  intro UA RA
+  exact modelOf_monotone _ _ ua_spec_le_ra_spec
+
+/-- Every causally consistent history belongs to the Read Atomic model. -/
+theorem cc_le_ra :
+  let CC := CausalConsistency.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let RA := ReadAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  CC ≤ RA := by
+  intro CC RA
+  exact modelOf_monotone _ _ cc_spec_le_ra_spec
+
+/-- Every consistent-prefix history belongs to the Read Atomic model. -/
+theorem cp_le_ra :
+  let CP := ConsistentPrefix.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let RA := ReadAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  CP ≤ RA := by
+  intro CP RA
+  exact modelOf_monotone _ _ cp_spec_le_ra_spec
+
+/-- Every PSI history belongs to the Read Atomic model. -/
+theorem psi_le_ra :
+  let PSI := ParallelSnapshotIsolation.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let RA := ReadAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  PSI ≤ RA := by
+  intro PSI RA
+  exact modelOf_monotone _ _ psi_spec_le_ra_spec
+
+/-- Every SI history belongs to the Read Atomic model. -/
+theorem si_le_ra :
+  let SI := SnapshotIsolation.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let RA := ReadAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  SI ≤ RA := by
+  intro SI RA
+  exact modelOf_monotone _ _ si_spec_le_ra_spec
+
+/-- Every serialisable history belongs to the Read Atomic model. -/
+theorem ser_le_ra :
+  let SER := Serialisability.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let RA := ReadAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  SER ≤ RA := by
+  intro SER RA
+  exact modelOf_monotone _ _ ser_spec_le_ra_spec
+
 section MarkedBehaviours
 
 variable [serialisableMarker : SerialisableMarkerBehaviour Behaviour]
+
+/-- Every RedBlue execution satisfies the Read Atomic specification. -/
+theorem rb_spec_le_ra_spec :
+    RedBlue.specification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) ≤
+      ReadAtomic.specification := by
+  exact inf_le_right
 
 /-- Every RedBlue execution satisfies the causal consistency specification. -/
 theorem rb_spec_le_cc_spec :
@@ -516,6 +614,14 @@ theorem ser_spec_le_rb_spec :
     _ = [h.Serialisable]ᵣ ∘ᵣ ae.ar ∘ᵣ [h.Serialisable]ᵣ := rfl
     _ ≤ ae.ar := diagonalTest_comp_comp_diagonalTest_le ae.ar (h.Serialisable) (h.Serialisable)
     _ ≤ ae.vis := hArLeVis
+
+/-- Every RedBlue history belongs to the Read Atomic model. -/
+theorem rb_le_ra :
+  let RB := RedBlue.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  let RA := ReadAtomic.model (Tx := Tx) (Session := Session) (Behaviour := Behaviour)
+  RB ≤ RA := by
+  intro RB RA
+  exact modelOf_monotone _ _ rb_spec_le_ra_spec
 
 /-- Every RedBlue history belongs to the causal consistency model. -/
 theorem rb_le_cc :
