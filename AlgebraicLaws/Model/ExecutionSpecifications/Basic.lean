@@ -39,6 +39,8 @@ separate execution witnesses. -/
 abbrev ExecutionSpecification :=
   ExecutionWitness (Tx := Tx) (Session := Session) (Behaviour := Behaviour) → Prop
 
+namespace ExecutionSpecification
+
 /-- The consistency model admitting precisely the histories with an execution satisfying `es`.
 
 No causality or last-write-wins condition is imposed unless it is part of `es`. -/
@@ -139,11 +141,13 @@ theorem not_iInf_modelOf_le_modelOf_iInf {Index : Type u} [DecidableEq Index]
 
 /-- Execution specifications are equal when they agree at every history/execution witness. -/
 @[ext]
-theorem ExecutionSpecification.ext
+theorem ext
     {lhes rhes : ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour)}
     (hforAll : ∀ ew : ExecutionWitness, lhes ew = rhes ew) :
     lhes = rhes := by
   funext witness
   exact hforAll witness
+
+end ExecutionSpecification
 
 end AlgebraicLaws

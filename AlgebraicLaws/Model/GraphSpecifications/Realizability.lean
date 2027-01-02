@@ -7,6 +7,7 @@ module
 
 public import AlgebraicLaws.Model.GraphSpecifications.Basic
 public import AlgebraicLaws.Model.ExecutionSpecifications.Basic
+public import AlgebraicLaws.Model.ExecutionSpecifications.Examples
 public import AlgebraicLaws.Model.Extraction
 
 set_option linter.style.header false
@@ -42,5 +43,57 @@ theorem from_dep_eqs (g : DependencyGraph h) :
   ext : 1
   · simpa using hEqWr
   · simpa using hEqWw
+
+namespace ReadAtomic
+
+/-- Read Atomic admits precisely the realisable dependency graphs. -/
+@[expose]
+def graphSpecification :
+    GraphSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  fun ⟨_, g⟩ ↦ Realisable g
+
+/-- The graph and execution specifications of Read Atomic admit the same histories. -/
+theorem correspondence :
+    GraphSpecification.modelOf (graphSpecification
+      (Tx := Tx) (Session := Session) (Behaviour := Behaviour)) = model := by
+  apply eq_of_le_of_ge
+  · intro h ⟨g, hRealisable⟩
+    obtain ⟨ae, hLww, _⟩ := hRealisable
+    exists ae
+  · intro h ⟨ae, hLww⟩
+    exists ae.extract hLww
+    exists ae
+    exists hLww
+
+end ReadAtomic
+
+namespace GraphSpecification
+
+@[expose]
+def pullback (gs : GraphSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour)) :
+  ExecutionSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour) :=
+  fun ⟨h, ae⟩  ↦ ∃ hLww : ae.IsLWW, gs ⟨h, ae.extract hLww⟩
+
+theorem modelOf_pullback (gs : GraphSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour)) :
+  ExecutionSpecification.modelOf (pullback gs) = GraphSpecification.modelOf (gs ⊓ ReadAtomic.graphSpecification) := by
+  apply eq_of_le_of_ge
+  · intro h ⟨ae, ⟨hLww, hGs⟩⟩
+    exists ae.extract hLww
+    apply And.intro hGs
+    exists ae
+    exists hLww
+  · intro h ⟨g, ⟨hGs, ⟨ae, ⟨hLww, hExtract⟩⟩⟩⟩
+    rw [←hExtract] at hGs
+    exists ae
+    exists hLww
+
+theorem modelOf_pullback_of_realisable
+  (gs : GraphSpecification (Tx := Tx) (Session := Session) (Behaviour := Behaviour))
+  (hRealisable : gs ≤ ReadAtomic.graphSpecification) :
+  ExecutionSpecification.modelOf (pullback gs) = GraphSpecification.modelOf (gs) := by
+  have hGsEqInf : gs = gs ⊓ ReadAtomic.graphSpecification := (inf_eq_left.mpr hRealisable).symm
+  nth_rw 2 [hGsEqInf]
+  apply modelOf_pullback
+end GraphSpecification
 
 end AlgebraicLaws
